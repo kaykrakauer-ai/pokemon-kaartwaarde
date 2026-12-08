@@ -456,6 +456,10 @@ async function runCard(){
   let cards=[];
   try{cards=await searchDex(name,num,lang)}catch(e){}
   if(!cards.length&&lang==='en'){try{cards=await searchTCG(name,num)}catch(e){}}
+  const core=coreName(name);
+  if(!cards.length&&core&&core.toLowerCase()!==name.toLowerCase()){
+    try{cards=await searchDex(core,num,lang,name)}catch(e){}
+    if(!cards.length&&lang==='en'){try{cards=await searchTCG(core,num)}catch(e){}}}
   if(!cards.length){out.innerHTML=`<div class="msg">Geen ${lang!=='en'?esc(LN[lang])+'e ':''}kaart gevonden voor <b>${esc(name)}</b>${num?' met nummer <b>'+esc(raw)+'</b>':''}. Controleer de spelling (Engelse naam) of laat het nummer weg om alle versies te zien. Werkt niets? Controleer je internetverbinding.<br><button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('manOpen').click()">✎ Zelf invullen en bewaren</button></div>`;return}
   LAST=cards;
   if(cards.length===1)renderCard(cards[0],cond);else renderPick(cards,cond);
@@ -482,12 +486,15 @@ async function localName(name,lang){
     if(n)return n+(m[3]?m[3]:'')}catch(e){}
   return name;
 }
-async function searchDex(name,num,lang='en'){
+const norm=x=>String(x||'').toLowerCase().replace(/^mega\s+/,'m').replace(/[^a-z0-9\u3040-\uffff]/g,'');
+/* kern van de naam: zonder M/Mega/Dark/Radiant ervoor en ex/EX/GX/V/VMAX/VSTAR/BREAK erachter */
+function coreName(n){return String(n).replace(/[-_]/g,' ').replace(/^\s*(m|mega|dark|light|radiant|shining|alolan|galarian|hisuian|paldean|team\s+\w+'?s?)\s+/i,'').replace(/\s+(ex|gx|v|vmax|vstar|v-union|break|lv\.?\s*x|prime|legend|star|δ|tag\s+team)\s*$/i,'').trim()}
+async function searchDex(name,num,lang='en',want){
   name=await localName(name,lang);
   let list=await getJSON(`${API(lang)}/cards?name=${encodeURIComponent(name)}`+(num&&lang==='en'?`&localId=${encodeURIComponent(num)}`:''));
   if(!Array.isArray(list)||!list.length)return [];
   if(num)list=list.filter(c=>String(c.localId).replace(/^0+(?=\w)/,'').toLowerCase()===num.toLowerCase());
-  const exact=list.filter(c=>String(c.name).toLowerCase()===name.toLowerCase());
+  const exact=list.filter(c=>norm(c.name)===norm(want||name));
   if(exact.length)list=exact;
   if(list.length>16)return list.slice(0,120).map(c=>({lazy:c.id,lang,name:c.name,num:c.localId,set:'Set-code '+String(c.id).split('-').slice(0,-1).join('-'),thumb:c.image?c.image+'/low.webp':''}));
   const full=await Promise.all(list.map(c=>dexCard(c.id,lang).catch(()=>null)));
