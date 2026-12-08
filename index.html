@@ -167,6 +167,15 @@ td.num,th.num{text-align:right;white-space:nowrap}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:720px){.res{grid-template-columns:1fr}.res img{max-width:300px;margin:auto}}
 </style>
+<style>
+.rng{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.rng button{min-height:40px;padding:6px 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;cursor:pointer;font-size:14px}
+.rng button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chart svg{width:100%;height:auto;display:block}
+.chart .ax{fill:var(--mut);font-size:12px}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chg{font-weight:800;font-size:20px}
+</style>
 <section class="panel" id="p-kaart" hidden>
   <div class="card">
     <div class="addmode" id="addMode" hidden><span id="addModeTxt"></span><button class="btn ghost" type="button" id="addCancel">Annuleren</button></div>
@@ -336,6 +345,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
     </div>
     <div id="alertBox"></div>
     <p class="hint">Tik op <b>＋ Kaart toevoegen</b> bij de lijst waar de kaart in moet. Prijzen worden bij openen van de app gecontroleerd (als ze ouder zijn dan 6 uur).</p>
+    <div class="msg" id="volgBox" style="margin-top:12px"><b>Dagelijkse grafiek:</b> GitHub legt elke nacht de prijs vast van de kaarten op de volglijst, ook als de app dicht is. <span id="volgTxt"></span><br><button class="btn ghost" id="volgBtn" style="margin-top:10px">Volglijst naar GitHub sturen</button><br><span class="hint">Opent GitHub met de lijst al ingevuld; tik daar op <b>Commit changes</b> (twee keer). Je moet daarvoor ingelogd zijn op GitHub. Let op: de volglijst is openbaar zichtbaar.</span></div>
   </div>
   <div class="card" style="margin-top:20px">
     <div class="mhead"><h3 style="font-size:22px;margin:0">Mijn verzameling</h3><button class="btn" data-add="own">＋ Kaart toevoegen</button></div>
@@ -492,6 +502,10 @@ function renderCard(c,cond,back){
   <div><table><thead><tr><th>Cardmarket (EUR)</th><th class="num">Prijs</th><th class="num">${esc(C[0])}</th></tr></thead><tbody>
       ${[['Gem. verkoopprijs',c.cm.avg],['Laagste prijs',c.cm.low],['Trend',c.cm.trend],['Gem. 1 dag',c.cm.avg1],['Gem. 7 dagen',c.cm.avg7],['Gem. 30 dagen',c.cm.avg30],['Reverse holo trend',c.cm.rh]].filter(r=>r[1]!=null).map(r=>`<tr><td>${r[0]}</td><td class="num">${eur(r[1])}</td><td class="num">${eur(r[1]*f)}</td></tr>`).join('')||'<tr><td colspan="3">Geen Cardmarket-prijzen</td></tr>'}
     </tbody></table>${safeUrl(c.cm.url)?`<p class="hint"><a href="${esc(c.cm.url)}" target="_blank" rel="noopener">Bekijk op Cardmarket</a></p>`:''}
+  <h3 style="margin-top:24px">Waardeontwikkeling · ${esc(C[1])}</h3>
+  <div class="rng" id="rng">${RANGES.map(r=>`<button data-d="${r[0]}" aria-pressed="${r[0]===RANGE}">${r[1]}</button>`).join('')}</div>
+  <div class="chart" id="chart"></div>
+  <p class="hint">Rood = vastgelegde Cardmarket-trendprijs: elke nacht voor kaarten op de volglijst (zie Mijn kaarten) en verder telkens als je de kaart opent. Blauw gestippeld = Cardmarket-gemiddelden over 30, 7 en 1 dag (alleen een indicatie).</p>
   <h3 style="margin-top:24px">Vergelijk op Marktplaats en Vinted</h3>
   <p class="hint" style="margin-top:0">Deze platforms geven geen prijsdata vrij; de knoppen openen direct de zoekresultaten voor deze kaart.</p>
   <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}`;
@@ -504,6 +518,9 @@ function renderCard(c,cond,back){
     <a class="btn ghost" href="${esc(cmk)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
   <p class="hint">Bron: ${esc(c.src)}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
   </div>`;
+  recordPrice(c);
+  const drawIt=()=>drawChart(c.id,f);drawIt();
+  $('rng').querySelectorAll('button').forEach(b=>b.onclick=()=>{RANGE=+b.dataset.d;try{localStorage.setItem('pkv-range',RANGE)}catch(e){}$('rng').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawIt()});
   const bb=$('backBtn');if(bb)bb.onclick=()=>renderPick(LAST,cond);
   const ao=$('addOwn'),aw=$('addWish');
   const done=(b,t,txt)=>{addItem(c,cond,t);b.textContent=txt;b.disabled=true;
@@ -512,6 +529,46 @@ function renderCard(c,cond,back){
   if(aw)aw.onclick=()=>done(aw,'wish','✓ Op verlanglijst');
   if(ADDMODE)(ADDMODE==='own'?ao:aw)?.scrollIntoView({behavior:'smooth',block:'center'});
   if(!ADDMODE)$('cardOut').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ---------- prijsgeschiedenis + grafiek ---------- */
+const HKEY='pkv-hist', DAY=864e5;
+const RANGES=[[7,'7 dagen'],[30,'30 dagen'],[90,'3 maanden'],[365,'1 jaar'],[0,'Alles']];
+let RANGE=30;try{const r=+localStorage.getItem('pkv-range');if(RANGES.some(x=>x[0]===r))RANGE=r}catch(e){}
+let HIST={};try{HIST=JSON.parse(localStorage.getItem(HKEY)||'{}')}catch(e){}
+let SRV={};
+fetch('data/prijzen.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(d=>{SRV=d||{}}).catch(()=>{});
+function recordPrice(c){
+  if(!c||!c.id)return;const p=c.cm.trend??c.cm.avg1??c.cm.avg7??c.cm.avg30??c.cm.avg;if(p==null)return;
+  const now=Date.now();let h=HIST[c.id];
+  if(!h){h=[];[[15,c.cm.avg30],[4,c.cm.avg7],[1,c.cm.avg1]].forEach(([d,v])=>{if(v!=null)h.push([now-d*DAY,v,1])})}
+  const real=h.filter(x=>!x[2]),last=real[real.length-1];
+  if(last&&now-last[0]<3*3600e3){last[0]=now;last[1]=p}else h.push([now,p]);
+  HIST[c.id]=h.slice(-1500);try{localStorage.setItem(HKEY,JSON.stringify(HIST))}catch(e){}
+}
+function drawChart(id,f){
+  const el=$('chart');if(!el)return;
+  const all=[...(HIST[id]||[]),...(SRV[id]||[]).map(x=>[x[0],x[1]])].sort((a,b)=>a[0]-b[0]).filter((x,i,a)=>!i||x[2]||a[i-1][2]||x[0]-a[i-1][0]>3600e3);
+  const from=RANGE?Date.now()-RANGE*DAY:0;
+  let pts=all.filter(x=>x[0]>=from);
+  const before=all.filter(x=>x[0]<from).pop();if(before&&RANGE)pts=[before,...pts];
+  if(pts.length<2){el.innerHTML='<div class="msg">Nog te weinig meetpunten voor deze periode. Zet de kaart in <b>Mijn kaarten</b> en tik daar op <b>Volglijst naar GitHub sturen</b>; dan komt er elke nacht een meetpunt bij.</div>';return}
+  const W=640,H=240,L=62,R=14,T=14,B=30;
+  const x0=RANGE?Math.max(from,pts[0][0]):pts[0][0],x1=Date.now();
+  const vs=pts.map(p=>p[1]*f);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<.01){lo*=.9;hi*=1.1;if(hi===0)hi=1}const pad=(hi-lo)*.1;lo=Math.max(0,lo-pad);hi+=pad;
+  const X=t=>L+(Math.max(t,x0)-x0)/(x1-x0||1)*(W-L-R), Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const path=a=>a.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]*f).toFixed(1)).join(' ');
+  const est=pts.filter(p=>p[2]), real=pts.filter(p=>!p[2]);
+  const nxt=est.length?real.find(r=>r[0]>est[est.length-1][0]):null;const estLine=est.length?path(nxt?[...est,nxt]:est):'';
+  const grid=[0,.5,1].map(k=>{const v=lo+(hi-lo)*k;return `<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${eur(v)}</text>`}).join('');
+  const dt=t=>new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  const first=vs[0],lastv=vs[vs.length-1],d=lastv-first,pc=first?d/first*100:0;
+  el.innerHTML=`<p style="margin:0 0 6px">Verschil in deze periode: <span class="chg ${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${eur(Math.abs(d))} (${pc>=0?'+':''}${pc.toFixed(1).replace('.',',')}%)</span></p>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prijsverloop">${grid}
+   ${estLine?`<path d="${estLine}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 6"/>`:''}
+   ${real.length>1?`<path d="${path(real)}" fill="none" stroke="var(--red)" stroke-width="3" stroke-linejoin="round"/>`:''}
+   ${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1]*f)}" r="5" fill="${p[2]?'var(--blue)':'var(--red)'}"><title>${dt(p[0])}: ${eur(p[1]*f)}</title></circle>`).join('')}
+   <text class="ax" x="${L}" y="${H-8}">${dt(x0)}</text><text class="ax" x="${W-R}" y="${H-8}" text-anchor="end">vandaag</text></svg>`;
 }
 
 /* ---------- pokédex ---------- */
@@ -634,7 +691,7 @@ async function refreshAll(force){
   if(BUSY||!COL.length)return;
   const todo=COL.filter(it=>force||it.cur!=='EUR'||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
   BUSY=true;const b=$('refreshBtn');b.disabled=true;b.innerHTML='<span class="load"></span>Verversen…';
-  for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);if(it.cur!==cur){it.p=null;it.prev=null}if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p}it.cur=curit.checked=Date.now()}catch(e){}}
+  for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);recordPrice(c);if(it.cur!==cur){it.p=null;it.prev=null}if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p}it.cur=curit.checked=Date.now()}catch(e){}}
   BUSY=false;b.disabled=false;b.textContent='Prijzen verversen';
   evalAlerts(true);drawCol();
 }
@@ -663,6 +720,7 @@ function drawCol(){
   $('alertBox').innerHTML=hits.length?`<div class="alerts"><b>🔔 ${hits.length} prijsalert${hits.length>1?'s':''}</b><ul>${hits.map(it=>`<li>${it.type==='own'?'Verkoopkans':'Inkoopkans'}: <b>${esc(it.name)}</b> #${esc(it.num)} is nu ${money(valOf(it),it.cur)} (alert ${it.type==='own'?'boven':'onder'} ${money(it.alert,it.cur)})</li>`).join('')}</ul></div>`:'';
   const bd=$('alertBadge');bd.hidden=!hits.length;bd.textContent=hits.length;
   $('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert);
+  if(typeof drawVolg==='function')drawVolg();
 }
 ['ownList','wishList'].forEach(id=>{const el=$(id);
   el.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const it=COL.find(i=>i.uid===t.closest('.row').dataset.u);if(!it)return;
@@ -674,6 +732,13 @@ function drawCol(){
     it.hit=false;evalAlerts(true);setTimeout(drawCol,0)});
 });
 $('refreshBtn').onclick=()=>refreshAll(true);
+const volgIds=()=>[...new Set(COL.map(i=>i.id).filter(Boolean))].sort();
+function drawVolg(){let sent='';try{sent=localStorage.getItem('pkv-volg-sent')||''}catch(e){}
+  const now=JSON.stringify(volgIds());$('volgTxt').innerHTML=!COL.length?'':sent===now?'✓ Volglijst is bijgewerkt.':'<b>Je lijst is gewijzigd: stuur de volglijst opnieuw.</b>'}
+$('volgBtn').onclick=()=>{const ids=volgIds();if(!ids.length){alert('Voeg eerst kaarten toe.');return}
+  const v=JSON.stringify(ids);try{localStorage.setItem('pkv-volg-sent',v)}catch(e){}
+  const name='volg/'+new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)+'.json';
+  window.open('https://github.com/kaykrakauer-ai/pokemon-kaartwaarde/new/main?filename='+encodeURIComponent(name)+'&value='+encodeURIComponent(v),'_blank');drawVolg()};
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{setAddMode(b.dataset.add);$('cName').value='';$('cNum').value='';$('cardOut').innerHTML='';show('kaart');$('cName').focus()});
 function askNotif(){$('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert)}
 $('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawCol()};
