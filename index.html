@@ -56,6 +56,7 @@ input,select{width:100%;min-height:46px;padding:10px 12px;border:2px solid var(-
     <button role="tab" id="t-menu" aria-selected="true" data-p="menu">Hoofdmenu</button>
     <button role="tab" id="t-kaart" aria-selected="false" data-p="kaart">Kaartwaarde</button>
     <button role="tab" id="t-dex" aria-selected="false" data-p="dex">Pokédex</button>
+    <button role="tab" id="t-mijn" aria-selected="false" data-p="mijn">Mijn kaarten <span class="badge" id="alertBadge" hidden></span></button>
   </nav>
 </header>
 <main>
@@ -87,6 +88,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
     <div class="go">
       <button style="background:var(--red)" data-goto="kaart">Kaartwaarde opzoeken<span>Naam + nummer + conditie → gemiddelde waarde en kaartinfo</span></button>
       <button style="background:var(--blue)" data-goto="dex">Pokédex<span>Types, stats, evoluties, zwaktes en beschrijving van elke Pokémon</span></button>
+      <button style="background:var(--ok)" data-goto="mijn">Mijn kaarten<span>Je eigen kaarten, verlanglijst en prijsalerts</span></button>
       <button style="background:#3a2f2a" data-goto="dex" data-rnd="1">Verras me<span>Een willekeurige Pokémon uit alle generaties</span></button>
     </div>
   </div>
@@ -202,6 +204,46 @@ td.num,th.num{text-align:right;white-space:nowrap}
   <div id="dexOut"></div>
 </section>
 
+<style>
+.badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--gold);color:#1d1716;font-size:13px;font-weight:800;text-align:center}
+.badge[hidden]{display:none}
+.mhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.tot{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1}
+.alerts{background:var(--gold);color:#1d1716;border-radius:14px;padding:12px 16px;margin-top:16px}
+.alerts ul{margin:6px 0 0;padding-left:1.2em}
+.row{display:grid;grid-template-columns:64px minmax(0,1.6fr) minmax(110px,.9fr) minmax(130px,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.row img{width:64px;border-radius:6px;display:block;cursor:pointer}
+.row .v{font-weight:800;font-size:20px}
+.row .sub{font-size:13px;color:var(--mut)}
+.row.hit{background:light-dark(#fff4cc,#3a2f10);border-radius:12px;padding-left:8px;padding-right:8px}
+.row .acts{display:flex;gap:6px}
+.row .acts button{min-height:44px;min-width:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+.row .acts .del{color:var(--red)}
+.up{color:var(--ok)}.down{color:var(--red)}
+.addbar{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}
+@media(max-width:720px){.row{grid-template-columns:56px minmax(0,1fr) auto}.row img{width:56px}.row .c1,.row .c2{grid-column:2/-1}.row .acts{grid-column:3;grid-row:1}}
+</style>
+<section class="panel" id="p-mijn" hidden>
+  <div class="card">
+    <div class="mhead">
+      <div><h2 style="font-size:clamp(24px,3vw,32px)">Mijn kaarten</h2><div class="tot" id="ownTotal">€ 0,00</div><p class="hint" style="margin:4px 0 0" id="ownInfo"></p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="refreshBtn">Prijzen verversen</button><button class="btn ghost" id="notifBtn" hidden>Meldingen aanzetten</button></div>
+    </div>
+    <div id="alertBox"></div>
+    <p class="hint">Voeg kaarten toe via <b>Kaartwaarde</b>: zoek een kaart en tik op <b>＋ Mijn kaarten</b> of <b>＋ Verlanglijst</b>. Prijzen worden bij openen van de app gecontroleerd (als ze ouder zijn dan 6 uur).</p>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3 style="font-size:22px">Mijn verzameling</h3>
+    <p class="hint" style="margin-top:0"><b>Verkoopalert:</b> je krijgt een melding als de waarde van je kaart (in de gekozen staat) boven het bedrag komt.</p>
+    <div id="ownList"></div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <h3 style="font-size:22px">Verlanglijst (inkoop)</h3>
+    <p class="hint" style="margin-top:0"><b>Inkoopalert:</b> je krijgt een melding als de prijs (in de gewenste staat) onder het bedrag zakt.</p>
+    <div id="wishList"></div>
+  </div>
+</section>
+
 </main>
 
 <script>
@@ -238,7 +280,7 @@ $('typeList').innerHTML=Object.keys(TC).map(tp).join('');
 function show(p){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));document.querySelectorAll('.panel').forEach(s=>s.hidden=s.id!=='p-'+p);if(location.hash!=='#'+p)history.replaceState(null,'','#'+p)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{show(b.dataset.goto);if(b.dataset.rnd)randomDex()});
-const h=location.hash.slice(1);if(['menu','kaart','dex'].includes(h))show(h);
+const h=location.hash.slice(1);if(['menu','kaart','dex','mijn'].includes(h))show(h);
 
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 const POP=[['Pikachu',25],['Charizard',6],['Eevee',133],['Mewtwo',150],['Mew',151],['Gengar',94],['Snorlax',143],['Lucario',448],['Umbreon',197],['Gyarados',130],['Dragonite',149],['Rayquaza',384],['Blastoise',9],['Venusaur',3],['Greninja',658],['Lugia',249],['Jigglypuff',39],['Psyduck',54],['Magikarp',129],['Meowth',52],['Machamp',68],['Squirtle',7],['Bulbasaur',1],['Charmander',4],['Garchomp',445],['Sylveon',700],['Arceus',493],['Gardevoir',282]];
@@ -279,7 +321,7 @@ async function searchTCG(name,num){
 }
 function fromTCG(c){
   const cm=c.cardmarket?.prices||{}, tp=c.tcgplayer?.prices||{};
-  return {src:'pokemontcg.io',name:c.name,num:c.number,total:c.set?.printedTotal,set:c.set?.name,series:c.set?.series,date:c.set?.releaseDate,img:c.images?.large||c.images?.small,thumb:c.images?.small,rarity:c.rarity,artist:c.artist,hp:c.hp,types:c.types||[],stage:(c.subtypes||[]).join(', '),super:c.supertype,evolvesFrom:c.evolvesFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.text})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.text,k:a.type})),rules:c.rules||[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:(c.retreatCost||[]).length,flavor:c.flavorText,
+  return {src:'pokemontcg.io',id:c.id,name:c.name,num:c.number,total:c.set?.printedTotal,set:c.set?.name,series:c.set?.series,date:c.set?.releaseDate,img:c.images?.large||c.images?.small,thumb:c.images?.small,rarity:c.rarity,artist:c.artist,hp:c.hp,types:c.types||[],stage:(c.subtypes||[]).join(', '),super:c.supertype,evolvesFrom:c.evolvesFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.text})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.text,k:a.type})),rules:c.rules||[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:(c.retreatCost||[]).length,flavor:c.flavorText,
     cm:{avg:cm.averageSellPrice,low:cm.lowPrice,trend:cm.trendPrice,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm.reverseHoloTrend,url:c.cardmarket?.url,upd:c.cardmarket?.updatedAt},
     tp:Object.entries(tp).map(([k,v])=>({v:k,low:v.low,mid:v.mid,high:v.high,market:v.market})),tpUrl:c.tcgplayer?.url,tpUpd:c.tcgplayer?.updatedAt};
 }
@@ -296,7 +338,7 @@ async function searchDex(name,num){
 async function dexCard(id){
   const c=await getJSON(`${DEX}/cards/${encodeURIComponent(id)}`);
   {const cm=c.pricing?.cardmarket||{},tp=c.pricing?.tcgplayer||{};
-    return {src:'TCGdex',name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
+    return {src:'TCGdex',id:c.id,name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
       cm:{avg:cm.avg,low:cm.low,trend:cm.trend,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm['trend-holo'],url:'',upd:cm.updated},
       tp:Object.entries(tp).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>({v:k,low:v.lowPrice,mid:v.midPrice,high:v.highPrice,market:v.marketPrice})),tpUrl:'',tpUpd:tp.updated}}
 }
@@ -322,6 +364,7 @@ function renderCard(c,cond,back){
       <div class="big">${base!=null?eur(base*f):tpBase!=null?usd(tpBase*f):'Geen prijs'}</div>
       <small>${base!=null?`Cardmarket-gemiddelde ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):tpBase!=null?`TCGplayer-marktprijs ${usd(tpBase)} × ${Math.round(f*100)}%`:'Voor deze kaart zijn geen marktprijzen bekend.'}</small>
     </div>
+    ${c.id?`<div class="addbar"><button class="btn alt" id="addOwn">＋ Mijn kaarten (${esc(C[0])})</button><button class="btn ghost" id="addWish">＋ Verlanglijst</button></div>`:''}
     <h2 style="font-size:clamp(26px,3vw,36px)">${esc(c.name)}</h2>
     <div class="types">${c.types.map(t=>`<span class="tp" style="background:${TC[String(t).toLowerCase()]||(String(t)==='Lightning'?TC.electric:String(t)==='Darkness'?TC.dark:String(t)==='Metal'?TC.steel:String(t)==='Colorless'?TC.normal:'#888')}">${esc(t)}</span>`).join('')}</div>
     <div class="meta">
@@ -364,6 +407,9 @@ function renderCard(c,cond,back){
   <p class="hint">Bron: ${esc(c.src)}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
   </div>`;
   const bb=$('backBtn');if(bb)bb.onclick=()=>renderPick(LAST,cond);
+  const ao=$('addOwn'),aw=$('addWish');
+  if(ao)ao.onclick=()=>{addItem(c,cond,'own');ao.textContent='✓ Toegevoegd aan Mijn kaarten';ao.disabled=true};
+  if(aw)aw.onclick=()=>{addItem(c,cond,'wish');aw.textContent='✓ Op verlanglijst';aw.disabled=true};
   $('cardOut').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
@@ -416,6 +462,88 @@ async function loadDex(q){
     $('toCard').onclick=()=>{$('cName').value=enName;$('cNum').value='';show('kaart');runCard()};
   }catch(e){out.innerHTML=`<div class="msg">Geen Pokémon gevonden voor <b>${esc(q)}</b>. Gebruik de Engelse naam (bv. <i>bulbasaur</i>) of een nummer.</div>`}
 }
+
+/* ---------- mijn kaarten + prijsalerts ---------- */
+const KEY='pkv-collectie', STALE=6*3600e3;
+let COL=[];try{COL=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+const saveCol=()=>{try{localStorage.setItem(KEY,JSON.stringify(COL))}catch(e){}};
+const fac=k=>(CONDS.find(x=>x[0]===k)||CONDS[1])[3];
+function priceOf(c){const b=c.cm.avg30??c.cm.avg??c.cm.trend??c.cm.avg7;if(b!=null)return {p:b,cur:'EUR'};
+  const t=c.tp.map(x=>x.market??x.mid).filter(v=>v!=null);return t.length?{p:Math.min(...t),cur:'USD'}:{p:null,cur:'EUR'}}
+const money=(v,cur)=>cur==='USD'?usd(v):eur(v);
+const valOf=it=>it.p==null?null:it.p*fac(it.cond);
+function addItem(c,cond,type){
+  const {p,cur}=priceOf(c);
+  COL.push({uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,id:c.id,src:c.src,name:c.name,num:c.num,total:c.total,set:c.set,thumb:c.thumb,cond,p,cur,prev:null,checked:Date.now(),alert:null,hit:false});
+  saveCol();drawCol();askNotif();
+}
+async function fetchById(it){
+  if(it.src==='TCGdex')return dexCard(it.id);
+  const d=await getJSON(`${TCG}/${encodeURIComponent(it.id)}`);return fromTCG(d.data);
+}
+function isHit(it){const v=valOf(it);if(v==null||!it.alert)return false;return it.type==='own'?v>=it.alert:v<=it.alert}
+function evalAlerts(notify){
+  const fresh=[];
+  COL.forEach(it=>{const h=isHit(it);if(h&&!it.hit)fresh.push(it);it.hit=h});
+  saveCol();
+  if(notify&&fresh.length)notifyHits(fresh);
+}
+async function notifyHits(list){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const body=list.map(it=>`${it.type==='own'?'Verkopen?':'Kopen?'} ${it.name} #${it.num}: ${money(valOf(it),it.cur)}`).join('\n');
+  try{const reg=await navigator.serviceWorker?.ready;if(reg)reg.showNotification('Pokémon prijsalert',{body,icon:'icon-192.png',tag:'pkv-alert',data:{url:location.pathname+'#mijn'}});else new Notification('Pokémon prijsalert',{body,icon:'icon-192.png'})}catch(e){}
+}
+let BUSY=false;
+async function refreshAll(force){
+  if(BUSY||!COL.length)return;
+  const todo=COL.filter(it=>force||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
+  BUSY=true;const b=$('refreshBtn');b.disabled=true;b.innerHTML='<span class="load"></span>Verversen…';
+  for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p;it.cur=cur}it.checked=Date.now()}catch(e){}}
+  BUSY=false;b.disabled=false;b.textContent='Prijzen verversen';
+  evalAlerts(true);drawCol();
+}
+function rowHTML(it){
+  const v=valOf(it), pv=it.prev!=null?it.prev*fac(it.cond):null;
+  const tr=pv!=null&&v!=null&&v!==pv?`<span class="${(v>pv)===(it.type==='own')?'up':'down'}">${v>pv?'▲':'▼'} ${money(Math.abs(v-pv),it.cur)}</span>`:'';
+  const own=it.type==='own';
+  return `<div class="row${it.hit?' hit':''}" data-u="${esc(it.uid)}">
+    ${it.thumb?`<img src="${esc(safeUrl(it.thumb))}" alt="" data-act="open">`:'<span></span>'}
+    <div><b>${esc(it.name)}</b> <span class="sub">#${esc(it.num)}${it.total?'/'+esc(it.total):''}</span><div class="sub">${esc(it.set||'')}</div>
+      <div><span class="v">${v!=null?money(v,it.cur):'Geen prijs'}</span> ${tr}</div>
+      ${it.hit?`<div class="sub" style="color:inherit"><b>${own?'🔔 Boven je verkoopprijs!':'🔔 Onder je inkoopprijs!'}</b></div>`:''}</div>
+    <div class="c1"><label>${own?'Staat':'Gewenste staat'}</label><select data-act="cond">${CONDS.map(c=>`<option value="${c[0]}"${c[0]===it.cond?' selected':''}>${c[1]}</option>`).join('')}</select></div>
+    <div class="c2"><label>${own?'Verkoopalert boven':'Inkoopalert onder'} (${it.cur==='USD'?'$':'€'})</label><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="geen alert" value="${it.alert??''}" data-act="alert"></div>
+    <div class="acts"><button data-act="open" aria-label="Details" title="Details">ℹ</button><button class="del" data-act="del" aria-label="Verwijderen" title="Verwijderen">✕</button></div>
+  </div>`;
+}
+function drawCol(){
+  const own=COL.filter(i=>i.type==='own'), wish=COL.filter(i=>i.type==='wish');
+  $('ownList').innerHTML=own.map(rowHTML).join('')||'<p class="hint">Nog geen kaarten. Zoek een kaart bij Kaartwaarde en tik op <b>＋ Mijn kaarten</b>.</p>';
+  $('wishList').innerHTML=wish.map(rowHTML).join('')||'<p class="hint">Nog niets op je verlanglijst. Zoek een kaart bij Kaartwaarde en tik op <b>＋ Verlanglijst</b>.</p>';
+  const te=own.filter(i=>i.cur==='EUR').reduce((s,i)=>s+(valOf(i)||0),0), tu=own.filter(i=>i.cur==='USD').reduce((s,i)=>s+(valOf(i)||0),0);
+  $('ownTotal').textContent=eur(te)+(tu?' + '+usd(tu):'');
+  const last=Math.max(0,...COL.map(i=>i.checked||0));
+  $('ownInfo').textContent=`${own.length} kaart${own.length===1?'':'en'} · ${wish.length} op verlanglijst`+(last?` · prijzen gecontroleerd ${new Date(last).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'');
+  const hits=COL.filter(i=>i.hit);
+  $('alertBox').innerHTML=hits.length?`<div class="alerts"><b>🔔 ${hits.length} prijsalert${hits.length>1?'s':''}</b><ul>${hits.map(it=>`<li>${it.type==='own'?'Verkoopkans':'Inkoopkans'}: <b>${esc(it.name)}</b> #${esc(it.num)} is nu ${money(valOf(it),it.cur)} (alert ${it.type==='own'?'boven':'onder'} ${money(it.alert,it.cur)})</li>`).join('')}</ul></div>`:'';
+  const bd=$('alertBadge');bd.hidden=!hits.length;bd.textContent=hits.length;
+  $('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert);
+}
+['ownList','wishList'].forEach(id=>{const el=$(id);
+  el.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const it=COL.find(i=>i.uid===t.closest('.row').dataset.u);if(!it)return;
+    if(t.dataset.act==='del'){if(confirm(`${it.name} #${it.num} verwijderen?`)){COL=COL.filter(i=>i!==it);saveCol();drawCol()}}
+    if(t.dataset.act==='open'){show('kaart');$('cName').value=it.name;$('cNum').value=it.num;$('cCond').value=it.cond;$('cardOut').innerHTML='<div class="msg"><span class="load"></span>Kaart ophalen…</div>';try{const c=await fetchById(it);LAST=[c];renderCard(c,it.cond)}catch(err){runCard()}}});
+  el.addEventListener('change',e=>{const t=e.target;const it=COL.find(i=>i.uid===t.closest('.row')?.dataset.u);if(!it)return;
+    if(t.dataset.act==='cond')it.cond=t.value;
+    if(t.dataset.act==='alert'){const n=parseFloat(String(t.value).replace(',','.'));it.alert=isNaN(n)||n<=0?null:n;askNotif()}
+    it.hit=false;evalAlerts(true);setTimeout(drawCol,0)});
+});
+$('refreshBtn').onclick=()=>refreshAll(true);
+function askNotif(){$('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert)}
+$('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawCol()};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+drawCol();refreshAll(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAll(false)});
 }
 </script>
 </body>
