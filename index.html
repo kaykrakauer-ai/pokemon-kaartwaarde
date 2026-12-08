@@ -168,6 +168,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 </style>
 <section class="panel" id="p-kaart" hidden>
   <div class="card">
+    <div class="addmode" id="addMode" hidden><span id="addModeTxt"></span><button class="btn ghost" type="button" id="addCancel">Annuleren</button></div>
     <form class="form" id="cardForm">
       <div class="n"><label for="cName">Naam van de kaart</label><input id="cName" placeholder="bv. Charizard" autocomplete="off" required></div>
       <div><label for="cNum">Kaartnummer</label><input id="cNum" placeholder="bv. 4/102" autocomplete="off"></div>
@@ -221,6 +222,10 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .row .acts .del{color:var(--red)}
 .up{color:var(--ok)}.down{color:var(--red)}
 .addbar{display:flex;flex-wrap:wrap;gap:10px;margin:-4px 0 16px}
+.addbar .on{outline:4px solid var(--gold);outline-offset:2px;font-size:18px}
+.addmode{background:var(--gold);color:#1d1716;border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:500}
+.addmode[hidden]{display:none}
+.mhead+.hint{margin-top:8px}
 @media(max-width:720px){.row{grid-template-columns:56px minmax(0,1fr) auto}.row img{width:56px}.row .c1,.row .c2{grid-column:2/-1}.row .acts{grid-column:3;grid-row:1}}
 </style>
 <section class="panel" id="p-mijn" hidden>
@@ -230,15 +235,15 @@ td.num,th.num{text-align:right;white-space:nowrap}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="refreshBtn">Prijzen verversen</button><button class="btn ghost" id="notifBtn" hidden>Meldingen aanzetten</button></div>
     </div>
     <div id="alertBox"></div>
-    <p class="hint">Voeg kaarten toe via <b>Kaartwaarde</b>: zoek een kaart en tik op <b>＋ Mijn kaarten</b> of <b>＋ Verlanglijst</b>. Prijzen worden bij openen van de app gecontroleerd (als ze ouder zijn dan 6 uur).</p>
+    <p class="hint">Tik op <b>＋ Kaart toevoegen</b> bij de lijst waar de kaart in moet. Prijzen worden bij openen van de app gecontroleerd (als ze ouder zijn dan 6 uur).</p>
   </div>
   <div class="card" style="margin-top:20px">
-    <h3 style="font-size:22px">Mijn verzameling</h3>
+    <div class="mhead"><h3 style="font-size:22px;margin:0">Mijn verzameling</h3><button class="btn" data-add="own">＋ Kaart toevoegen</button></div>
     <p class="hint" style="margin-top:0"><b>Verkoopalert:</b> je krijgt een melding als de waarde van je kaart (in de gekozen staat) boven het bedrag komt.</p>
     <div id="ownList"></div>
   </div>
   <div class="card" style="margin-top:20px">
-    <h3 style="font-size:22px">Verlanglijst (inkoop)</h3>
+    <div class="mhead"><h3 style="font-size:22px;margin:0">Verlanglijst (inkoop)</h3><button class="btn" data-add="wish">＋ Kaart toevoegen</button></div>
     <p class="hint" style="margin-top:0"><b>Inkoopalert:</b> je krijgt een melding als de prijs (in de gewenste staat) onder het bedrag zakt.</p>
     <div id="wishList"></div>
   </div>
@@ -295,7 +300,10 @@ function drawRecent(){$('recent').innerHTML=RECENT.map((r,i)=>`<button class="ch
 drawRecent();
 $('cardForm').addEventListener('submit',e=>{e.preventDefault();runCard()});
 
-let LAST=[];
+let LAST=[], ADDMODE=null;
+function setAddMode(m){ADDMODE=m;$('addMode').hidden=!m;
+  if(m)$('addModeTxt').innerHTML=m==='own'?'Kaart toevoegen aan <b>Mijn verzameling</b>: vul naam, nummer en <b>staat</b> in en tik op Zoek waarde.':'Kaart toevoegen aan de <b>Verlanglijst</b>: vul naam, nummer en <b>gewenste staat</b> in en tik op Zoek waarde.'}
+$('addCancel').onclick=()=>{setAddMode(null);show('mijn')};
 async function runCard(){
   const name=$('cName').value.trim(), raw=$('cNum').value.trim(), cond=$('cCond').value;
   if(!name)return;
@@ -364,7 +372,7 @@ function renderCard(c,cond,back){
       <div class="big">${base!=null?eur(base*f):tpBase!=null?usd(tpBase*f):'Geen prijs'}</div>
       <small>${base!=null?`Cardmarket-gemiddelde ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):tpBase!=null?`TCGplayer-marktprijs ${usd(tpBase)} × ${Math.round(f*100)}%`:'Voor deze kaart zijn geen marktprijzen bekend.'}</small>
     </div>
-    ${c.id?`<div class="addbar"><button class="btn alt" id="addOwn">＋ Mijn kaarten (${esc(C[0])})</button><button class="btn ghost" id="addWish">＋ Verlanglijst</button></div>`:''}
+    ${c.id?`<div class="addbar"><button class="btn alt${ADDMODE==='own'?' on':''}" id="addOwn">＋ Mijn verzameling (${esc(C[1])})</button><button class="btn ${ADDMODE==='wish'?'alt on':'ghost'}" id="addWish">＋ Verlanglijst (inkoop)</button></div>`:''}
     <h2 style="font-size:clamp(26px,3vw,36px)">${esc(c.name)}</h2>
     <div class="types">${c.types.map(t=>`<span class="tp" style="background:${TC[String(t).toLowerCase()]||(String(t)==='Lightning'?TC.electric:String(t)==='Darkness'?TC.dark:String(t)==='Metal'?TC.steel:String(t)==='Colorless'?TC.normal:'#888')}">${esc(t)}</span>`).join('')}</div>
     <div class="meta">
@@ -408,9 +416,12 @@ function renderCard(c,cond,back){
   </div>`;
   const bb=$('backBtn');if(bb)bb.onclick=()=>renderPick(LAST,cond);
   const ao=$('addOwn'),aw=$('addWish');
-  if(ao)ao.onclick=()=>{addItem(c,cond,'own');ao.textContent='✓ Toegevoegd aan Mijn kaarten';ao.disabled=true};
-  if(aw)aw.onclick=()=>{addItem(c,cond,'wish');aw.textContent='✓ Op verlanglijst';aw.disabled=true};
-  $('cardOut').scrollIntoView({behavior:'smooth',block:'start'});
+  const done=(b,t,txt)=>{addItem(c,cond,t);b.textContent=txt;b.disabled=true;
+    if(ADDMODE){setAddMode(null);const g=document.createElement('button');g.className='btn';g.textContent='Naar Mijn kaarten →';g.onclick=()=>show('mijn');b.after(g)}};
+  if(ao)ao.onclick=()=>done(ao,'own','✓ In Mijn verzameling');
+  if(aw)aw.onclick=()=>done(aw,'wish','✓ Op verlanglijst');
+  if(ADDMODE)(ADDMODE==='own'?ao:aw)?.scrollIntoView({behavior:'smooth',block:'center'});
+  if(!ADDMODE)$('cardOut').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 /* ---------- pokédex ---------- */
@@ -518,8 +529,8 @@ function rowHTML(it){
 }
 function drawCol(){
   const own=COL.filter(i=>i.type==='own'), wish=COL.filter(i=>i.type==='wish');
-  $('ownList').innerHTML=own.map(rowHTML).join('')||'<p class="hint">Nog geen kaarten. Zoek een kaart bij Kaartwaarde en tik op <b>＋ Mijn kaarten</b>.</p>';
-  $('wishList').innerHTML=wish.map(rowHTML).join('')||'<p class="hint">Nog niets op je verlanglijst. Zoek een kaart bij Kaartwaarde en tik op <b>＋ Verlanglijst</b>.</p>';
+  $('ownList').innerHTML=own.map(rowHTML).join('')||'<p class="hint">Nog geen kaarten. Tik op <b>＋ Kaart toevoegen</b>, zoek de kaart en kies de staat.</p>';
+  $('wishList').innerHTML=wish.map(rowHTML).join('')||'<p class="hint">Nog niets op je verlanglijst. Tik op <b>＋ Kaart toevoegen</b>, zoek de kaart en kies de gewenste staat.</p>';
   const te=own.filter(i=>i.cur==='EUR').reduce((s,i)=>s+(valOf(i)||0),0), tu=own.filter(i=>i.cur==='USD').reduce((s,i)=>s+(valOf(i)||0),0);
   $('ownTotal').textContent=eur(te)+(tu?' + '+usd(tu):'');
   const last=Math.max(0,...COL.map(i=>i.checked||0));
@@ -539,6 +550,7 @@ function drawCol(){
     it.hit=false;evalAlerts(true);setTimeout(drawCol,0)});
 });
 $('refreshBtn').onclick=()=>refreshAll(true);
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{setAddMode(b.dataset.add);$('cName').value='';$('cNum').value='';$('cardOut').innerHTML='';show('kaart');$('cName').focus()});
 function askNotif(){$('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert)}
 $('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawCol()};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
