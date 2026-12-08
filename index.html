@@ -175,6 +175,17 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .chart .ax{fill:var(--mut);font-size:12px}
 .chart .gl{stroke:var(--line);stroke-width:1}
 .chg{font-weight:800;font-size:20px}
+.photo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.photo label.btn{display:inline-flex;align-items:center;margin:0;color:#fff;font-size:16px}
+.photo img{height:64px;border-radius:6px}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--screen);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dialog .full{grid-column:1/-1}
+dialog textarea{width:100%;min-height:80px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+dialog .dbtn{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#mPrev{max-height:140px;border-radius:8px;display:block;margin-top:8px}
+.note{font-size:14px;font-style:italic;margin-top:2px}
 </style>
 <section class="panel" id="p-kaart" hidden>
   <div class="card">
@@ -186,6 +197,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
       <div><label for="cLang">Taal van de kaart</label><select id="cLang"><option value="en">Engels</option><option value="ja">Japans 日本語</option><option value="zh-tw">Chinees 中文</option><option value="ko">Koreaans 한국어</option></select></div>
       <button class="btn" type="submit">Zoek waarde</button>
     </form>
+    <div class="photo"><label class="btn alt" for="ocrFile">📷 Foto van kaart</label><input type="file" id="ocrFile" accept="image/*" capture="environment" hidden><button class="btn ghost" type="button" id="manOpen">✎ Zelf invullen</button><img id="ocrPrev" alt="" hidden><span id="ocrMsg" class="hint" style="margin:0"></span></div>
     <p class="hint">Typ de naam altijd in het Engels, ook bij Japanse, Chinese of Koreaanse kaarten: de app vertaalt de Pokémon-naam zelf. Zonder nummer krijg je alle versies te zien. Aziatische kaarten hebben vaak geen Cardmarket-prijs; Koreaanse kaarten staan nog maar beperkt in de database.</p>
     <div class="recent" id="recent"></div>
   </div>
@@ -351,17 +363,33 @@ td.num,th.num{text-align:right;white-space:nowrap}
     <div class="msg" id="volgBox" style="margin-top:12px"><b>Dagelijkse grafiek:</b> GitHub legt elke nacht de prijs vast van de kaarten op de volglijst, ook als de app dicht is. <span id="volgTxt"></span><br><button class="btn ghost" id="volgBtn" style="margin-top:10px">Volglijst naar GitHub sturen</button><br><span class="hint">Opent GitHub met de lijst al ingevuld; tik daar op <b>Commit changes</b> (twee keer). Je moet daarvoor ingelogd zijn op GitHub. Let op: de volglijst is openbaar zichtbaar.</span></div>
   </div>
   <div class="card" style="margin-top:20px">
-    <div class="mhead"><h3 style="font-size:22px;margin:0">Mijn verzameling</h3><button class="btn" data-add="own">＋ Kaart toevoegen</button></div>
+    <div class="mhead"><h3 style="font-size:22px;margin:0">Mijn verzameling</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-man="own">✎ Zelf invullen</button><button class="btn" data-add="own">＋ Kaart toevoegen</button></span></div>
     <p class="hint" style="margin-top:0"><b>Verkoopalert:</b> je krijgt een melding als de waarde van je kaart (in de gekozen staat) boven het bedrag komt.</p>
     <div id="ownList"></div>
   </div>
   <div class="card" style="margin-top:20px">
-    <div class="mhead"><h3 style="font-size:22px;margin:0">Verlanglijst (inkoop)</h3><button class="btn" data-add="wish">＋ Kaart toevoegen</button></div>
+    <div class="mhead"><h3 style="font-size:22px;margin:0">Verlanglijst (inkoop)</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-man="wish">✎ Zelf invullen</button><button class="btn" data-add="wish">＋ Kaart toevoegen</button></span></div>
     <p class="hint" style="margin-top:0"><b>Inkoopalert:</b> je krijgt een melding als de prijs (in de gewenste staat) onder het bedrag zakt.</p>
     <div id="wishList"></div>
   </div>
 </section>
 
+<dialog id="manDlg">
+  <form method="dialog" id="manForm">
+    <h2 class="full" style="font-size:24px;margin:0" id="mTitle">Kaart zelf toevoegen</h2>
+    <p class="full hint" style="margin:0" id="mHint">Voor kaarten die de app niet kan vinden. De waarde vul je zelf in; die wordt niet automatisch bijgewerkt.</p>
+    <div class="full mf"><label for="mName">Naam</label><input id="mName" required></div>
+    <div class="mf"><label for="mSet">Set / serie</label><input id="mSet" placeholder="bv. Pokémon 151"></div>
+    <div class="mf"><label for="mNum">Kaartnummer</label><input id="mNum" placeholder="bv. 006/165"></div>
+    <div class="mf"><label for="mLang">Taal</label><select id="mLang"><option value="en">Engels</option><option value="ja">Japans</option><option value="zh-tw">Chinees</option><option value="ko">Koreaans</option><option value="nl">Nederlands</option><option value="other">Anders</option></select></div>
+    <div class="mf"><label for="mList">Lijst</label><select id="mList"><option value="own">Mijn verzameling</option><option value="wish">Verlanglijst</option></select></div>
+    <div><label for="mCond">Staat</label><select id="mCond"></select></div>
+    <div class="mf"><label for="mVal">Waarde in deze staat (€)</label><input id="mVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="optioneel"></div>
+    <div class="full"><label for="mNote">Notitie</label><textarea id="mNote" placeholder="bv. gekregen van opa, holo, kleine kras linksboven"></textarea></div>
+    <div class="full"><label for="mPhoto">Eigen foto (optioneel)</label><input id="mPhoto" type="file" accept="image/*" capture="environment"><img id="mPrev" alt="" hidden></div>
+    <div class="dbtn"><button class="btn ghost" value="cancel" formnovalidate>Annuleren</button><button class="btn" id="mSave" value="ok">Opslaan</button></div>
+  </form>
+</dialog>
 </main>
 
 <script>
@@ -428,7 +456,7 @@ async function runCard(){
   let cards=[];
   try{cards=await searchDex(name,num,lang)}catch(e){}
   if(!cards.length&&lang==='en'){try{cards=await searchTCG(name,num)}catch(e){}}
-  if(!cards.length){out.innerHTML=`<div class="msg">Geen ${lang!=='en'?esc(LN[lang])+'e ':''}kaart gevonden voor <b>${esc(name)}</b>${num?' met nummer <b>'+esc(raw)+'</b>':''}. Controleer de spelling (Engelse naam) of laat het nummer weg om alle versies te zien. Werkt niets? Controleer je internetverbinding.</div>`;return}
+  if(!cards.length){out.innerHTML=`<div class="msg">Geen ${lang!=='en'?esc(LN[lang])+'e ':''}kaart gevonden voor <b>${esc(name)}</b>${num?' met nummer <b>'+esc(raw)+'</b>':''}. Controleer de spelling (Engelse naam) of laat het nummer weg om alle versies te zien. Werkt niets? Controleer je internetverbinding.<br><button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('manOpen').click()">✎ Zelf invullen en bewaren</button></div>`;return}
   LAST=cards;
   if(cards.length===1)renderCard(cards[0],cond);else renderPick(cards,cond);
 }
@@ -703,7 +731,7 @@ async function notifyHits(list){
 let BUSY=false;
 async function refreshAll(force){
   if(BUSY||!COL.length)return;
-  const todo=COL.filter(it=>force||it.cur!=='EUR'||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
+  const todo=COL.filter(it=>it.src!=='manual'&&it.id).filter(it=>force||it.cur!=='EUR'||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
   BUSY=true;const b=$('refreshBtn');b.disabled=true;b.innerHTML='<span class="load"></span>Verversen…';
   for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);recordPrice(c);if(it.cur!==cur){it.p=null;it.prev=null}if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p}it.cur=curit.checked=Date.now()}catch(e){}}
   BUSY=false;b.disabled=false;b.textContent='Prijzen verversen';
@@ -714,13 +742,14 @@ function rowHTML(it){
   const tr=pv!=null&&v!=null&&v!==pv?`<span class="${(v>pv)===(it.type==='own')?'up':'down'}">${v>pv?'▲':'▼'} ${money(Math.abs(v-pv),it.cur)}</span>`:'';
   const own=it.type==='own';
   return `<div class="row${it.hit?' hit':''}" data-u="${esc(it.uid)}">
-    ${it.thumb?`<img src="${esc(safeUrl(it.thumb))}" alt="" data-act="open">`:'<span></span>'}
-    <div><b>${esc(it.name)}</b> <span class="sub">#${esc(it.num)}${it.total?'/'+esc(it.total):''}</span><div class="sub">${esc(it.set||'')}${it.lang&&it.lang!=='en'?' · '+esc(LN[it.lang]):''}</div>
-      <div><span class="v">${v!=null?money(v,it.cur):'Geen prijs'}</span> ${tr}</div>
+    ${(it.photo||it.thumb)?`<img src="${esc(imgUrl(it.photo||it.thumb))}" alt="" data-act="open">`:'<span></span>'}
+    <div><b>${esc(it.name)}</b> ${it.num?`<span class="sub">#${esc(it.num)}${it.total?'/'+esc(it.total):''}</span>`:''}<div class="sub">${esc(it.set||'')}${it.lang&&it.lang!=='en'?' · '+esc(LN[it.lang]):''}</div>
+      <div><span class="v">${v!=null?money(v,it.cur):'Geen prijs'}</span> ${tr}${it.src==='manual'?' <span class="sub">(zelf ingevuld)</span>':''}</div>
+      ${it.note?`<div class="note">${esc(it.note)}</div>`:''}
       ${it.hit?`<div class="sub" style="color:inherit"><b>${own?'🔔 Boven je verkoopprijs!':'🔔 Onder je inkoopprijs!'}</b></div>`:''}</div>
     <div class="c1"><label>${own?'Staat':'Gewenste staat'}</label><select data-act="cond">${CONDS.map(c=>`<option value="${c[0]}"${c[0]===it.cond?' selected':''}>${c[1]}</option>`).join('')}</select></div>
     <div class="c2"><label>${own?'Verkoopalert boven':'Inkoopalert onder'} (€)</label><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="geen alert" value="${it.alert??''}" data-act="alert"></div>
-    <div class="acts"><button data-act="open" aria-label="Details" title="Details">ℹ</button><button class="del" data-act="del" aria-label="Verwijderen" title="Verwijderen">✕</button></div>
+    <div class="acts"><button data-act="open" aria-label="Details" title="Details">ℹ</button><button data-act="edit" aria-label="Notitie en foto" title="Notitie en foto">✎</button><button class="del" data-act="del" aria-label="Verwijderen" title="Verwijderen">✕</button></div>
   </div>`;
 }
 function drawCol(){
@@ -739,20 +768,88 @@ function drawCol(){
 ['ownList','wishList'].forEach(id=>{const el=$(id);
   el.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const it=COL.find(i=>i.uid===t.closest('.row').dataset.u);if(!it)return;
     if(t.dataset.act==='del'){if(confirm(`${it.name} #${it.num} verwijderen?`)){COL=COL.filter(i=>i!==it);saveCol();drawCol()}}
+    if(t.dataset.act==='edit'||(t.dataset.act==='open'&&it.src==='manual')){openMan(it);return}
     if(t.dataset.act==='open'){show('kaart');$('cName').value=it.name;$('cNum').value=it.num;$('cCond').value=it.cond;$('cLang').value=it.lang||'en';$('cardOut').innerHTML='<div class="msg"><span class="load"></span>Kaart ophalen…</div>';try{const c=await fetchById(it);LAST=[c];renderCard(c,it.cond)}catch(err){runCard()}}});
   el.addEventListener('change',e=>{const t=e.target;const it=COL.find(i=>i.uid===t.closest('.row')?.dataset.u);if(!it)return;
     if(t.dataset.act==='cond')it.cond=t.value;
     if(t.dataset.act==='alert'){const n=parseFloat(String(t.value).replace(',','.'));it.alert=isNaN(n)||n<=0?null:n;askNotif()}
     it.hit=false;evalAlerts(true);setTimeout(drawCol,0)});
 });
+/* ---------- foto: tekst lezen + zelf invullen ---------- */
+const imgUrl=u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('data:image/'))?u:'';
+function shrink(file,max,q=.75,gray=false){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{
+  const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  const x=c.getContext('2d');if(gray)x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.src=r.result};r.readAsDataURL(file)})}
+let TESS=null;
+function loadTess(){return TESS||(TESS=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{TESS=null;no(new Error('laden mislukt'))};document.head.appendChild(sc)}))}
+const OCRL={en:'eng',ja:'jpn+eng','zh-tw':'chi_tra+eng',ko:'kor+eng'};
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function findName(text){
+  const names=NAMES.length?NAMES:POP.map(p=>p[0].toLowerCase());
+  const lines=text.split('\n').map(l=>l.trim()).filter(l=>l&&!/evolve|from|put |prize|weakness|resistance|retreat|illus/i.test(l));
+  for(const l of lines){const w=l.toLowerCase().replace(/[^a-z\s'.-]/g,' ').split(/\s+/).filter(x=>x.length>=3);
+    let best=null;
+    for(let i=0;i<w.length;i++)for(const cand of [w[i],w[i]+'-'+(w[i+1]||'')]){if(!cand)continue;
+      for(const n of names){const lim=n.length>=7?2:n.length>=4?1:0;if(Math.abs(n.length-cand.length)>lim)continue;const d=lev(cand,n);if(d<=lim&&(!best||d<best.d))best={d,n}}}
+    if(best){const suf=(l.match(/\b(ex|EX|GX|VMAX|VSTAR|V)\b/)||[])[1];
+      return best.n.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')+(suf?' '+suf:'')}}
+  return '';
+}
+function findNative(text){const R=/[぀-ヿ一-鿿가-힯]{2,}/,skip=/^(たね|[12１２]進化|基礎|基本|[12]階進化|기본|[12]진화|ポケモン|トレーナーズ)$/;
+  const lines=text.split('\n').map(x=>x.replace(/\s+/g,'')).filter(x=>R.test(x));
+  const pick=lines.find(x=>/HP/i.test(x))||lines.find(x=>!skip.test((x.match(R)||[''])[0]));
+  if(!pick)return '';const m=pick.replace(/HP.*$/i,'').match(/[぀-ヿ一-鿿가-힯]{2,}(ex|EX|GX|VMAX|VSTAR|V)?/);return m&&!skip.test(m[0])?m[0]:''}
+function findNum(text){const m=[...text.replace(/[Oo]/g,'0').matchAll(/(\d{1,3})\s*[\/⁄]\s*(\d{2,3})/g)].pop();return m?m[1]+'/'+m[2]:''}
+$('ocrFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const msg=$('ocrMsg'),lang=$('cLang').value;
+  try{const thumb=await shrink(f,200);$('ocrPrev').src=thumb;$('ocrPrev').hidden=false;
+    msg.innerHTML='<span class="load"></span>Kaart lezen… (de eerste keer duurt het even)';
+    const big=await shrink(f,1600,.9,true);const T=await loadTess();
+    const {data:{text}}=await T.recognize(big,OCRL[lang]||'eng');
+    const name=lang==='en'?findName(text):(findNative(text)||findName(text)),num=findNum(text);
+    if(name)$('cName').value=name;if(num)$('cNum').value=num;
+    if(name&&num){msg.innerHTML=`Gelezen: <b>${esc(name)}</b> · <b>${esc(num)}</b>. Klopt het niet? Pas de velden aan en tik op Zoek waarde.`;runCard()}
+    else if(name||num)msg.innerHTML=`Gedeeltelijk gelezen${name?': naam <b>'+esc(name)+'</b>':''}${num?': nummer <b>'+esc(num)+'</b>':''}. Vul de rest zelf aan en tik op Zoek waarde.`;
+    else msg.innerHTML='Niet gelukt om de kaart te lezen. Tip: foto recht van voren, goed licht, geen schittering. Of vul het zelf in.'}
+  catch(err){msg.textContent='Fotoherkenning kon niet starten (geen internet?). Vul de gegevens zelf in.'}
+};
+$('mCond').innerHTML=CONDS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+let MAN=null, MPHOTO=null;
+function openMan(it,pre){
+  MAN=it||null;MPHOTO=null;const api=it&&it.src!=='manual';
+  $('mTitle').textContent=it?(api?'Notitie en foto':'Kaart bewerken'):'Kaart zelf toevoegen';
+  $('mHint').textContent=api?'Voeg je eigen notitie of foto toe. Naam, prijs en gegevens komen uit de database.':'Voor kaarten die de app niet kan vinden. De waarde vul je zelf in; die wordt niet automatisch bijgewerkt.';
+  document.querySelectorAll('#manForm .mf').forEach(el=>el.hidden=api);$('mName').required=!api;
+  $('mName').value=it?.name??pre?.name??'';$('mSet').value=it?.set??'';$('mNum').value=it?.num??pre?.num??'';
+  $('mLang').value=it?.lang||pre?.lang||'en';$('mList').value=it?.type||pre?.type||'own';$('mCond').value=it?.cond||pre?.cond||'NM';
+  $('mVal').value=it&&it.p!=null?(it.p*fac(it.cond)).toFixed(2):'';$('mNote').value=it?.note||'';$('mPhoto').value='';
+  const ph=it?.photo||(!api&&it?.thumb)||'';$('mPrev').hidden=!ph;$('mPrev').src=ph?imgUrl(ph):'';
+  $('manDlg').showModal();
+}
+$('mPhoto').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{MPHOTO=await shrink(f,360,.7);$('mPrev').src=MPHOTO;$('mPrev').hidden=false}catch(err){}};
+$('manDlg').addEventListener('close',()=>{if($('manDlg').returnValue!=='ok')return;
+  const api=MAN&&MAN.src!=='manual';
+  if(api){MAN.note=$('mNote').value.trim();if(MPHOTO)MAN.photo=MPHOTO}
+  else{const v=parseFloat(String($('mVal').value).replace(',','.')),cond=$('mCond').value;
+    const it=MAN||{uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),src:'manual',id:'',hk:'',cur:'EUR',prev:null,alert:null,hit:false};
+    Object.assign(it,{type:$('mList').value,name:$('mName').value.trim(),set:$('mSet').value.trim(),num:$('mNum').value.trim(),lang:$('mLang').value,cond,note:$('mNote').value.trim(),p:isNaN(v)||v<0?null:v/fac(cond),checked:Date.now()});
+    if(MPHOTO)it.thumb=MPHOTO;if(!MAN)COL.push(it)}
+  if(MAN)MAN.cond=$('mCond').value;
+  saveCol();evalAlerts(false);drawCol();
+  if(!MAN)show('mijn');
+});
+$('manOpen').onclick=()=>openMan(null,{name:$('cName').value.trim(),num:$('cNum').value.trim(),lang:$('cLang').value,cond:$('cCond').value,type:ADDMODE||'own'});
+
 $('refreshBtn').onclick=()=>refreshAll(true);
 const volgIds=()=>[...new Set(COL.map(i=>i.hk||i.id).filter(Boolean))].sort();
 function drawVolg(){let sent='';try{sent=localStorage.getItem('pkv-volg-sent')||''}catch(e){}
-  const now=JSON.stringify(volgIds());$('volgTxt').innerHTML=!COL.length?'':sent===now?'✓ Volglijst is bijgewerkt.':'<b>Je lijst is gewijzigd: stuur de volglijst opnieuw.</b>'}
+  const now=JSON.stringify(volgIds());$('volgTxt').innerHTML=!volgIds().length?'':sent===now?'✓ Volglijst is bijgewerkt.':'<b>Je lijst is gewijzigd: stuur de volglijst opnieuw.</b>'}
 $('volgBtn').onclick=()=>{const ids=volgIds();if(!ids.length){alert('Voeg eerst kaarten toe.');return}
   const v=JSON.stringify(ids);try{localStorage.setItem('pkv-volg-sent',v)}catch(e){}
   const name='volg/'+new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)+'.json';
   window.open('https://github.com/kaykrakauer-ai/pokemon-kaartwaarde/new/main?filename='+encodeURIComponent(name)+'&value='+encodeURIComponent(v),'_blank');drawVolg()};
+document.querySelectorAll('[data-man]').forEach(b=>b.onclick=()=>openMan(null,{type:b.dataset.man}));
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{setAddMode(b.dataset.add);$('cName').value='';$('cNum').value='';$('cardOut').innerHTML='';show('kaart');$('cName').focus()});
 function askNotif(){$('notifBtn').hidden=!('Notification' in window)||Notification.permission!=='default'||!COL.some(i=>i.alert)}
 $('notifBtn').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawCol()};
