@@ -4,14 +4,15 @@ import fs from 'node:fs';
 const files = fs.readdirSync('volg').filter(f => f.endsWith('.json')).sort();
 let ids = [];
 try { ids = JSON.parse(fs.readFileSync('volg/' + files.at(-1), 'utf8')); } catch (e) { console.log('volglijst onleesbaar', e.message); }
-ids = [...new Set((Array.isArray(ids) ? ids : []).filter(x => typeof x === 'string' && /^[\w.-]+$/.test(x)))].slice(0, 500);
+ids = [...new Set((Array.isArray(ids) ? ids : []).filter(x => typeof x === 'string' && /^((ja|zh-tw|ko):)?[\w.-]+$/.test(x)))].slice(0, 500);
 for (const f of files.slice(0, -1)) fs.unlinkSync('volg/' + f);
 
 const data = JSON.parse(fs.readFileSync('data/prijzen.json', 'utf8') || '{}');
 const now = Date.now(), today = new Date().toISOString().slice(0, 10);
 for (const id of ids) {
   try {
-    const r = await fetch('https://api.tcgdex.net/v2/en/cards/' + encodeURIComponent(id));
+    const [lang, cid] = id.includes(':') ? id.split(':') : ['en', id];
+    const r = await fetch(`https://api.tcgdex.net/v2/${lang}/cards/` + encodeURIComponent(cid));
     if (!r.ok) { console.log(id, 'HTTP', r.status); continue; }
     const cm = (await r.json()).pricing?.cardmarket || {};
     const p = cm.trend ?? cm.avg1 ?? cm.avg7 ?? cm.avg30 ?? cm.avg;
