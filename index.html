@@ -339,10 +339,10 @@ function renderCard(c,cond,back){
   </div>
   <h3 style="margin-top:24px">Vergelijk op Marktplaats en Vinted</h3>
   <p class="hint" style="margin-top:0">Deze platforms geven geen prijsdata vrij; de knoppen openen direct de zoekresultaten voor deze kaart.</p>
-  <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}${c.total?'/'+c.total:''}`;return `
-    <a class="btn" style="background:#eda566;color:#1d1716" href="https://www.marktplaats.nl/q/${encodeURIComponent(q).replace(/%20/g,'+')}/" target="_blank" rel="noopener">Marktplaats: te koop</a>
+  <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}`;return `
+    <a class="btn" style="background:#eda566;color:#1d1716" href="https://www.marktplaats.nl/q/${encodeURIComponent(q.toLowerCase()).replace(/%20/g,'+')}/" target="_blank" rel="noopener">Marktplaats: te koop</a>
     <a class="btn" style="background:#007782" href="https://www.vinted.nl/catalog?search_text=${encodeURIComponent(q)}" target="_blank" rel="noopener">Vinted: te koop</a>
-    <a class="btn ghost" href="https://www.cardmarket.com/nl/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
+    <a class="btn ghost" href="https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
   <p class="hint">Bron: ${esc(c.src)}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
   </div>`;
   const bb=$('backBtn');if(bb)bb.onclick=()=>renderPick(LAST,cond);
