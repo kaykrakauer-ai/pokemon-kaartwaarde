@@ -56,6 +56,7 @@ input,select{width:100%;min-height:46px;padding:10px 12px;border:2px solid var(-
     <button role="tab" id="t-menu" aria-selected="true" data-p="menu">Hoofdmenu</button>
     <button role="tab" id="t-kaart" aria-selected="false" data-p="kaart">Kaartwaarde</button>
     <button role="tab" id="t-dex" aria-selected="false" data-p="dex">Pokédex</button>
+    <button role="tab" id="t-wijs" aria-selected="false" data-p="wijs">Pokéwijs</button>
     <button role="tab" id="t-mijn" aria-selected="false" data-p="mijn">Mijn kaarten <span class="badge" id="alertBadge" hidden></span></button>
   </nav>
 </header>
@@ -82,12 +83,13 @@ td.num,th.num{text-align:right;white-space:nowrap}
   <div class="hero">
     <div class="card">
       <h2>Wat is je kaart waard?</h2>
-      <p>Geef de naam, het kaartnummer en de conditie op. De app zoekt de kaart op, haalt actuele marktprijzen op van Cardmarket (EUR) en TCGplayer (USD) en rekent een geschatte waarde uit voor jouw conditie.</p>
+      <p>Geef de naam, het kaartnummer en de conditie op. De app zoekt de kaart op, haalt actuele marktprijzen op van Cardmarket (in euro's) en rekent een geschatte waarde uit voor jouw conditie.</p>
       <p class="hint">Het kaartnummer staat linksonder of rechtsonder op de kaart, bijvoorbeeld <b>4/102</b>. Je mag het hele nummer of alleen het eerste deel invullen.</p>
     </div>
     <div class="go">
       <button style="background:var(--red)" data-goto="kaart">Kaartwaarde opzoeken<span>Naam + nummer + conditie → gemiddelde waarde en kaartinfo</span></button>
       <button style="background:var(--blue)" data-goto="dex">Pokédex<span>Types, stats, evoluties, zwaktes en beschrijving van elke Pokémon</span></button>
+      <button style="background:#7a3fa0" data-goto="wijs">Pokéwijs<span>Alles over kaartseries, de makers en de Pokémon zelf</span></button>
       <button style="background:var(--ok)" data-goto="mijn">Mijn kaarten<span>Je eigen kaarten, verlanglijst en prijsalerts</span></button>
       <button style="background:#3a2f2a" data-goto="dex" data-rnd="1">Verras me<span>Een willekeurige Pokémon uit alle generaties</span></button>
     </div>
@@ -135,7 +137,6 @@ td.num,th.num{text-align:right;white-space:nowrap}
     <div class="card"><h3>Kopen en verkopen</h3>
       <ul>
         <li><b>Cardmarket</b>: grootste Europese markt, prijzen in euro's</li>
-        <li><b>TCGplayer</b>: grootste Amerikaanse markt, prijzen in dollars</li>
         <li><b>Marktplaats</b>: lokaal verkopen zonder commissie; ophalen of zelf verzenden. Vraagprijzen liggen vaak boven de echte marktwaarde</li>
         <li><b>Vinted</b>: verzending en kopersbescherming geregeld; de koper betaalt servicekosten, jij als verkoper niets</li>
         <li>Kijk naar <b>verkochte</b> prijzen, niet naar vraagprijzen; Cardmarket is daarvoor de beste graadmeter</li>
@@ -206,6 +207,105 @@ td.num,th.num{text-align:right;white-space:nowrap}
 </section>
 
 <style>
+.wsub{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.wsub button{min-height:44px;padding:8px 18px;border-radius:99px;border:2px solid var(--line);background:var(--screen);color:var(--ink);font-weight:700;cursor:pointer}
+.wsub button[aria-pressed=true]{background:#7a3fa0;border-color:#7a3fa0;color:#fff}
+.wpart[hidden]{display:none}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tl li b:first-child{color:#7a3fa0}
+.ser{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.ser button{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;color:var(--ink);text-align:left;min-height:110px;display:flex;flex-direction:column;gap:6px}
+.ser button[aria-pressed=true]{border-color:#7a3fa0}
+.ser img{height:44px;max-width:100%;object-fit:contain;object-position:left}
+.ser small{color:var(--mut)}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px;margin-top:12px}
+.sets div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px}
+.sets img{height:36px;max-width:100%;object-fit:contain;display:block;margin-bottom:6px}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.who div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.who h4{margin:0 0 2px;font-size:17px}.who p{margin:6px 0 0;font-size:15px}
+.start{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.start>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.start .row3{display:flex;gap:2px}
+.start .row3 button{flex:1;border:0;background:none;cursor:pointer;color:var(--ink);font-size:12px;padding:0;text-transform:capitalize}
+.start img{width:64px;height:64px;display:block;margin:auto}
+.big2{font-size:clamp(32px,5vw,48px);font-weight:800;line-height:1;color:#7a3fa0}
+</style>
+<section class="panel" id="p-wijs" hidden>
+  <div class="wsub" role="group" aria-label="Onderdeel">
+    <button aria-pressed="true" data-w="series">Series</button>
+    <button aria-pressed="false" data-w="makers">Makers</button>
+    <button aria-pressed="false" data-w="pokemon">Pokémon</button>
+  </div>
+
+  <div class="wpart" id="w-series">
+    <div class="card" style="margin-bottom:20px">
+      <h2 style="font-size:clamp(24px,3vw,32px)">Kaartseries</h2>
+      <p class="hint" style="margin-top:0">Het kaartspel is verdeeld in <b>series</b> (tijdperken); elke serie bestaat uit meerdere <b>sets</b> (uitbreidingen). Het setsymbool op je kaart vertelt uit welke set hij komt. Tik op een serie om de sets te zien.</p>
+      <div class="ser" id="serList"><div class="msg"><span class="load"></span>Series ophalen…</div></div>
+      <div id="setOut"></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>De tekenfilmserie</h3>
+        <ul class="tl" id="animeList"></ul></div>
+      <div class="card"><h3>Bekende spellen naast de hoofdreeks</h3>
+        <ul class="tl" id="gameList"></ul></div>
+    </div>
+  </div>
+
+  <div class="wpart" id="w-makers" hidden>
+    <div class="card" style="margin-bottom:20px">
+      <h2 style="font-size:clamp(24px,3vw,32px)">Wie maakt Pokémon?</h2>
+      <p>Pokémon is van drie Japanse bedrijven samen: <b>Nintendo</b>, <b>Game Freak</b> en <b>Creatures</b>. Samen hebben ze <b>The Pokémon Company</b> opgericht, die het merk beheert.</p>
+      <div class="who" id="coList"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:22px">Bekende mensen achter Pokémon</h3>
+      <div class="who" id="pplList"></div>
+      <p class="hint">Tip: de naam van de illustrator staat onderaan op elke kaart. Bij een kaart in <b>Kaartwaarde</b> zie je hem ook.</p>
+    </div>
+  </div>
+
+  <div class="wpart" id="w-pokemon" hidden>
+    <div class="hero">
+      <div class="card"><h2 style="font-size:clamp(24px,3vw,32px)">Pokémon in cijfers</h2>
+        <div class="big2" id="pkCount">1025</div><p style="margin-top:4px">verschillende Pokémon in <b id="genCount">9</b> generaties</p>
+        <p class="hint">De naam komt van <b>Pocket Monsters</b>: zakmonsters. In Japan heet het nog steeds <i>Poketto Monsutā</i>.</p></div>
+      <div class="card"><h3>Pokémon-begrippen</h3><ul>
+        <li><b>Evolutie</b>: een Pokémon verandert in een sterkere vorm, door te trainen, een steen, ruilen of vriendschap</li>
+        <li><b>Legendarisch</b>: zeldzame, machtige Pokémon, vaak maar één in het spel (bv. Mewtwo, Lugia)</li>
+        <li><b>Mythisch</b>: nog zeldzamer, vroeger alleen via evenementen (bv. Mew, Celebi)</li>
+        <li><b>Shiny</b>: zeldzame andere kleur van een Pokémon</li>
+        <li><b>Mega-evolutie</b>: tijdelijke supervorm tijdens een gevecht</li>
+        <li><b>Regionale vorm</b>: dezelfde Pokémon met ander uiterlijk/type per regio (bv. Alolan Vulpix)</li>
+      </ul></div>
+    </div>
+    <div class="card" style="margin-bottom:20px">
+      <h3 style="font-size:22px">Startpokémon per generatie</h3>
+      <p class="hint" style="margin-top:0">In elk hoofdspel kies je aan het begin één van drie: altijd Gras, Vuur en Water. Tik om ze in de Pokédex te bekijken.</p>
+      <div class="start" id="startList"></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Typevoordeel in het kort</h3><ul>
+        <li>Water wint van Vuur, Vuur van Gras, Gras van Water</li>
+        <li>Elektrisch wint van Water en Vlieg, maar doet niets tegen Grond</li>
+        <li>Geest raakt Normaal niet, en andersom</li>
+        <li>Fee wint van Draak; Draak doet niets tegen Fee</li>
+        <li>Een Pokémon kan twee types hebben; dan tellen beide mee</li>
+      </ul></div>
+      <div class="card"><h3>Weetjes</h3><ul>
+        <li>Pokémon Day is <b>27 februari</b>: in 1996 kwamen toen de eerste spellen uit in Japan</li>
+        <li>Rhydon was volgens de makers de allereerste Pokémon die ontworpen werd</li>
+        <li>Pikachu is gebaseerd op een muis; de naam komt van <i>pika</i> (knetter) en <i>chu</i> (piep)</li>
+        <li>Pokémon is de best verdienende mediafranchise ter wereld</li>
+        <li>Er zijn tientallen miljarden Pokémonkaarten gedrukt</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
 .badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--gold);color:#1d1716;font-size:13px;font-weight:800;text-align:center}
 .badge[hidden]{display:none}
 .mhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
@@ -257,7 +357,6 @@ const TCG='https://api.pokemontcg.io/v2/cards', DEX='https://api.tcgdex.net/v2/e
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 const eur=v=>v==null||isNaN(v)?'–':'€ '+Number(v).toFixed(2).replace('.',',');
-const usd=v=>v==null||isNaN(v)?'–':'$ '+Number(v).toFixed(2);
 const $=id=>document.getElementById(id);
 const ANDROID=/Android/i.test(navigator.userAgent);
 const tgt=ANDROID?'':' target="_blank" rel="noopener"';
@@ -285,7 +384,7 @@ $('typeList').innerHTML=Object.keys(TC).map(tp).join('');
 function show(p){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));document.querySelectorAll('.panel').forEach(s=>s.hidden=s.id!=='p-'+p);if(location.hash!=='#'+p)history.replaceState(null,'','#'+p)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{show(b.dataset.goto);if(b.dataset.rnd)randomDex()});
-const h=location.hash.slice(1);if(['menu','kaart','dex','mijn'].includes(h))show(h);
+const h=location.hash.slice(1);if(['menu','kaart','dex','wijs','mijn'].includes(h))show(h);
 
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 const POP=[['Pikachu',25],['Charizard',6],['Eevee',133],['Mewtwo',150],['Mew',151],['Gengar',94],['Snorlax',143],['Lucario',448],['Umbreon',197],['Gyarados',130],['Dragonite',149],['Rayquaza',384],['Blastoise',9],['Venusaur',3],['Greninja',658],['Lugia',249],['Jigglypuff',39],['Psyduck',54],['Magikarp',129],['Meowth',52],['Machamp',68],['Squirtle',7],['Bulbasaur',1],['Charmander',4],['Garchomp',445],['Sylveon',700],['Arceus',493],['Gardevoir',282]];
@@ -328,10 +427,9 @@ async function searchTCG(name,num){
   return [];
 }
 function fromTCG(c){
-  const cm=c.cardmarket?.prices||{}, tp=c.tcgplayer?.prices||{};
+  const cm=c.cardmarket?.prices||{};
   return {src:'pokemontcg.io',id:c.id,name:c.name,num:c.number,total:c.set?.printedTotal,set:c.set?.name,series:c.set?.series,date:c.set?.releaseDate,img:c.images?.large||c.images?.small,thumb:c.images?.small,rarity:c.rarity,artist:c.artist,hp:c.hp,types:c.types||[],stage:(c.subtypes||[]).join(', '),super:c.supertype,evolvesFrom:c.evolvesFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.text})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.text,k:a.type})),rules:c.rules||[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:(c.retreatCost||[]).length,flavor:c.flavorText,
-    cm:{avg:cm.averageSellPrice,low:cm.lowPrice,trend:cm.trendPrice,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm.reverseHoloTrend,url:c.cardmarket?.url,upd:c.cardmarket?.updatedAt},
-    tp:Object.entries(tp).map(([k,v])=>({v:k,low:v.low,mid:v.mid,high:v.high,market:v.market})),tpUrl:c.tcgplayer?.url,tpUpd:c.tcgplayer?.updatedAt};
+    cm:{avg:cm.averageSellPrice,low:cm.lowPrice,trend:cm.trendPrice,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm.reverseHoloTrend,url:c.cardmarket?.url,upd:c.cardmarket?.updatedAt}};
 }
 async function searchDex(name,num){
   let list=await getJSON(`${DEX}/cards?name=${encodeURIComponent(name)}`+(num?`&localId=${encodeURIComponent(num)}`:''));
@@ -345,10 +443,9 @@ async function searchDex(name,num){
 }
 async function dexCard(id){
   const c=await getJSON(`${DEX}/cards/${encodeURIComponent(id)}`);
-  {const cm=c.pricing?.cardmarket||{},tp=c.pricing?.tcgplayer||{};
+  {const cm=c.pricing?.cardmarket||{};
     return {src:'TCGdex',id:c.id,name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
-      cm:{avg:cm.avg,low:cm.low,trend:cm.trend,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm['trend-holo'],url:'',upd:cm.updated},
-      tp:Object.entries(tp).filter(([k,v])=>v&&typeof v==='object').map(([k,v])=>({v:k,low:v.lowPrice,mid:v.midPrice,high:v.highPrice,market:v.marketPrice})),tpUrl:'',tpUpd:tp.updated}}
+      cm:{avg:cm.avg,low:cm.low,trend:cm.trend,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm['trend-holo'],url:'',upd:cm.updated}}}
 }
 function renderPick(cards,cond){
   $('cardOut').innerHTML=`<div class="card" style="margin-top:20px"><h2 style="font-size:22px">${cards.length} versies gevonden, kies de jouwe</h2><div class="pick">${cards.map((c,i)=>`<button data-i="${i}">${c.thumb?`<img loading="lazy" src="${esc(safeUrl(c.thumb))}" alt="">`:''}<b>${esc(c.name)}</b><br>${esc(c.set)} · #${esc(c.num)}${c.total?'/'+esc(c.total):''}</button>`).join('')}</div></div>`;
@@ -360,17 +457,15 @@ function renderPick(cards,cond){
 function renderCard(c,cond,back){
   const C=CONDS.find(x=>x[0]===cond), f=C[3];
   const base=c.cm.avg30??c.cm.avg??c.cm.trend??c.cm.avg7;
-  const tpm=c.tp.map(x=>x.market??x.mid).filter(v=>v!=null);
-  const tpBase=tpm.length?Math.min(...tpm):null;
   const lo=c.cm.low!=null?c.cm.low*f:null, hi=c.cm.trend!=null?Math.max(c.cm.trend,base||0)*f:null;
-  const date=c.cm.upd||c.tpUpd||'';
+  const date=c.cm.upd||'';
   $('cardOut').innerHTML=`<div class="card" style="margin-top:20px">
   ${back?'<button class="btn ghost" id="backBtn" style="margin-bottom:14px">← Terug naar alle versies</button>':''}
   <div class="res"><div>${c.img?`<img src="${esc(safeUrl(c.img))}" alt="${esc(c.name)}">`:''}</div>
   <div>
     <div class="val"><small>Geschatte waarde · ${esc(C[1])}</small>
-      <div class="big">${base!=null?eur(base*f):tpBase!=null?usd(tpBase*f):'Geen prijs'}</div>
-      <small>${base!=null?`Cardmarket-gemiddelde ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):tpBase!=null?`TCGplayer-marktprijs ${usd(tpBase)} × ${Math.round(f*100)}%`:'Voor deze kaart zijn geen marktprijzen bekend.'}</small>
+      <div class="big">${base!=null?eur(base*f):'Geen prijs'}</div>
+      <small>${base!=null?`Cardmarket-gemiddelde ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):'Voor deze kaart is geen Cardmarket-prijs bekend.'}</small>
     </div>
     ${c.id?`<div class="addbar"><button class="btn alt${ADDMODE==='own'?' on':''}" id="addOwn">＋ Mijn verzameling (${esc(C[1])})</button><button class="btn ${ADDMODE==='wish'?'alt on':'ghost'}" id="addWish">＋ Verlanglijst (inkoop)</button></div>`:''}
     <h2 style="font-size:clamp(26px,3vw,36px)">${esc(c.name)}</h2>
@@ -393,15 +488,10 @@ function renderCard(c,cond,back){
     ${c.rules.map(r=>`<p class="hint">${esc(r)}</p>`).join('')}
     ${c.flavor?`<p><i>${esc(c.flavor)}</i></p>`:''}
   </div></div>
-  <h3 style="margin-top:24px">Marktprijzen (Near Mint-basis)</h3>
-  <div class="grid">
-    <div><table><thead><tr><th>Cardmarket (EUR)</th><th class="num">Prijs</th><th class="num">${esc(C[0])}</th></tr></thead><tbody>
+  <h3 style="margin-top:24px">Cardmarket-prijzen (Near Mint-basis)</h3>
+  <div><table><thead><tr><th>Cardmarket (EUR)</th><th class="num">Prijs</th><th class="num">${esc(C[0])}</th></tr></thead><tbody>
       ${[['Gem. verkoopprijs',c.cm.avg],['Laagste prijs',c.cm.low],['Trend',c.cm.trend],['Gem. 1 dag',c.cm.avg1],['Gem. 7 dagen',c.cm.avg7],['Gem. 30 dagen',c.cm.avg30],['Reverse holo trend',c.cm.rh]].filter(r=>r[1]!=null).map(r=>`<tr><td>${r[0]}</td><td class="num">${eur(r[1])}</td><td class="num">${eur(r[1]*f)}</td></tr>`).join('')||'<tr><td colspan="3">Geen Cardmarket-prijzen</td></tr>'}
-    </tbody></table>${safeUrl(c.cm.url)?`<p class="hint"><a href="${esc(c.cm.url)}" target="_blank" rel="noopener">Bekijk op Cardmarket</a></p>`:''}</div>
-    <div><table><thead><tr><th>TCGplayer (USD)</th><th class="num">Laag</th><th class="num">Markt</th><th class="num">Hoog</th></tr></thead><tbody>
-      ${c.tp.map(x=>`<tr><td>${esc(x.v.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()))}</td><td class="num">${usd(x.low)}</td><td class="num">${usd(x.market??x.mid)}</td><td class="num">${usd(x.high)}</td></tr>`).join('')||'<tr><td colspan="4">Geen TCGplayer-prijzen</td></tr>'}
-    </tbody></table>${safeUrl(c.tpUrl)?`<p class="hint"><a href="${esc(c.tpUrl)}" target="_blank" rel="noopener">Bekijk op TCGplayer</a></p>`:''}</div>
-  </div>
+    </tbody></table>${safeUrl(c.cm.url)?`<p class="hint"><a href="${esc(c.cm.url)}" target="_blank" rel="noopener">Bekijk op Cardmarket</a></p>`:''}
   <h3 style="margin-top:24px">Vergelijk op Marktplaats en Vinted</h3>
   <p class="hint" style="margin-top:0">Deze platforms geven geen prijsdata vrij; de knoppen openen direct de zoekresultaten voor deze kaart.</p>
   <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}`;
@@ -474,15 +564,50 @@ async function loadDex(q){
   }catch(e){out.innerHTML=`<div class="msg">Geen Pokémon gevonden voor <b>${esc(q)}</b>. Gebruik de Engelse naam (bv. <i>bulbasaur</i>) of een nummer.</div>`}
 }
 
+/* ---------- pokéwijs ---------- */
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.wpart').forEach(p=>p.hidden=p.id!=='w-'+b.dataset.w)});
+const tl=(el,rows)=>$(el).innerHTML=rows.map(r=>`<li><b>${r[0]}</b><span><b>${r[1]}</b>${r[2]?' – '+r[2]:''}</span></li>`).join('');
+tl('animeList',[['1997','Pokémon (Ash en Pikachu)','start in Japan; in Nederland vanaf 1999'],['1998','Eerste film: Mewtwo Strikes Back',''],['2019','Pokémon Journeys','Ash reist door alle regio\'s'],['2022','Ash wordt wereldkampioen','na 25 jaar'],['2023','Pokémon Horizons','nieuwe hoofdpersonen Liko en Roy']]);
+tl('gameList',[['1998','Pokémon Stadium','Pokémon-gevechten in 3D op de Nintendo 64'],['2016','Pokémon GO','Pokémon vangen in de echte wereld'],['2022','Pokémon Legends: Arceus','open wereld in het oude Sinnoh'],['2023','Pokémon TCG Live','het kaartspel online spelen'],['2024','Pokémon TCG Pocket','digitale kaarten verzamelen op je telefoon'],['2025','Pokémon Legends: Z-A','in Lumiose City, met Mega-evoluties']]);
+const YEARS={'Base':1999,'Gym':2000,'Neo':2000,'Legendary Collection':2002,'E-Card':2002,'EX':2003,'POP':2004,'Diamond & Pearl':2007,'Platinum':2009,'HeartGold & SoulSilver':2010,'HeartGold SoulSilver':2010,'Call of Legends':2011,'Black & White':2011,'XY':2014,'Sun & Moon':2017,'Sword & Shield':2020,'Scarlet & Violet':2023,'Mega Evolution':2025};
+const SDESC={'Base':'De allereerste Engelse kaarten, uitgegeven door Wizards of the Coast. Base Set-Charizard is de bekendste kaart ooit.','Gym':'Kaarten van gym leaders, zoals Brock\'s Onix.','Neo':'Pokémon uit Johto (2e generatie), eerste shiny kaarten.','E-Card':'Kaarten met een strook om in te lezen met de e-Reader.','EX':'Introductie van de sterke Pokémon-ex.','Diamond & Pearl':'Pokémon uit Sinnoh, met LV.X-kaarten.','Platinum':'Vervolg op Diamond & Pearl.','HeartGold & SoulSilver':'Terug naar Johto, met LEGEND-kaarten.','Black & White':'Unova, met Pokémon-EX en full art-kaarten.','XY':'Kalos, met Mega-evoluties en BREAK-kaarten.','Sun & Moon':'Alola, met GX-kaarten en Tag Teams.','Sword & Shield':'Galar, met V, VMAX en VSTAR.','Scarlet & Violet':'Paldea, terugkeer van Pokémon-ex en Illustration Rares.','Mega Evolution':'Mega-evoluties keren terug als Mega ex.'};
+const yr=n=>YEARS[n]??YEARS[Object.keys(YEARS).find(k=>n.toLowerCase().startsWith(k.toLowerCase()))||''];
+let SERIES=[];
+async function loadSeries(){
+  try{const l=await getJSON(`${DEX}/series`);SERIES=(Array.isArray(l)?l:[]).filter(s=>yr(s.name)||/^(base|gym|neo|ecard|ex|pop|dp|pl|hgss|col|bw|xy|sm|swsh|sv|me)$/i.test(s.id))}catch(e){}
+  if(!SERIES.length)SERIES=Object.keys(YEARS).filter((k,i,a)=>!(k==='HeartGold SoulSilver')).map(n=>({name:n}));
+  SERIES.sort((a,b)=>(yr(a.name)||9999)-(yr(b.name)||9999));
+  $('serList').innerHTML=SERIES.map((s,i)=>`<button data-i="${i}" aria-pressed="false">${s.logo?`<img loading="lazy" alt="" src="${esc(safeUrl(s.logo+'.webp'))}" onerror="this.remove()">`:''}<b>${esc(s.name)}</b><small>${yr(s.name)?'vanaf '+yr(s.name):''}</small></button>`).join('');
+  $('serList').querySelectorAll('button').forEach(b=>b.onclick=()=>openSeries(+b.dataset.i,b));
+}
+async function openSeries(i,btn){
+  $('serList').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  const s=SERIES[i], out=$('setOut'), d=SDESC[s.name]||SDESC[Object.keys(SDESC).find(k=>s.name.toLowerCase().startsWith(k.toLowerCase()))||''];
+  out.innerHTML=`<h3 style="margin-top:20px">${esc(s.name)}</h3>${d?`<p>${esc(d)}</p>`:''}${s.id?'<div class="msg"><span class="load"></span>Sets ophalen…</div>':''}`;
+  if(!s.id)return;
+  try{const full=await getJSON(`${DEX}/series/${encodeURIComponent(s.id)}`);const sets=full.sets||[];
+    out.querySelector('.msg').outerHTML=`<p class="hint">${sets.length} sets · samen ${sets.reduce((n,x)=>n+(x.cardCount?.total||0),0)} kaarten</p><div class="sets">${sets.map(x=>`<div>${x.logo?`<img loading="lazy" alt="" src="${esc(safeUrl(x.logo+'.webp'))}" onerror="this.remove()">`:''}<b>${esc(x.name)}</b><br><span class="hint">${x.cardCount?.official??x.cardCount?.total??'?'} kaarten${x.cardCount?.total>x.cardCount?.official?' (+'+(x.cardCount.total-x.cardCount.official)+' secret)':''}</span></div>`).join('')}</div>`}
+  catch(e){const m=out.querySelector('.msg');if(m)m.textContent='Sets konden niet worden opgehaald. Controleer je internetverbinding.'}
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+}
+loadSeries();
+const who=(el,rows)=>$(el).innerHTML=rows.map(r=>`<div><h4>${r[0]}</h4><span class="hint">${r[1]}</span><p>${r[2]}</p></div>`).join('');
+who('coList',[['Nintendo','Uitgever van de spellen','Brengt de Pokémon-spellen uit op zijn spelcomputers, van de Game Boy tot de Switch.'],['Game Freak','Maakt de hoofdspellen','Opgericht door Satoshi Tajiri. Ontwikkelt de hoofdreeks, van Red & Green tot Scarlet & Violet.'],['Creatures Inc.','Maakt het kaartspel','Bedacht en ontwikkelt het Pokémon-kaartspel en maakt ook 3D-modellen voor de spellen.'],['The Pokémon Company','Beheert het merk','Opgericht in 1998 door de drie bedrijven samen. Regelt kaarten, speelgoed, films en de tekenfilm.'],['Wizards of the Coast','Engelse kaarten 1999–2003','Bracht de eerste Engelse kaarten uit (Base Set). Daarna nam Pokémon het zelf over.'],['OLM','Animatiestudio','Maakt sinds 1997 de Pokémon-tekenfilmserie en de meeste films.']]);
+who('pplList',[['Satoshi Tajiri','Bedenker van Pokémon','Verzamelde als kind graag insecten. Dat idee, wezens zoeken en verzamelen, werd Pokémon.'],['Ken Sugimori','Hoofdontwerper','Gaf de Pokémon hun uiterlijk en tekende de officiële plaatjes van de eerste spellen. Tekende ook veel kaarten.'],['Atsuko Nishida','Ontwerper van Pikachu','Ontwierp Pikachu en tekent sinds het begin kaarten voor het kaartspel.'],['Junichi Masuda','Componist en producer','Maakte de muziek van de eerste spellen en leidde later de ontwikkeling van veel hoofdspellen.'],['Tsunekazu Ishihara','Baas van The Pokémon Company','Een van de bedenkers van het kaartspel en sinds 1998 de leider van The Pokémon Company.'],['Mitsuhiro Arita','Kaartillustrator','Tekende de beroemde Charizard uit de Base Set en tekent nog steeds kaarten.']]);
+const STARTERS=[['I','Kanto',[1,'bulbasaur'],[4,'charmander'],[7,'squirtle']],['II','Johto',[152,'chikorita'],[155,'cyndaquil'],[158,'totodile']],['III','Hoenn',[252,'treecko'],[255,'torchic'],[258,'mudkip']],['IV','Sinnoh',[387,'turtwig'],[390,'chimchar'],[393,'piplup']],['V','Unova',[495,'snivy'],[498,'tepig'],[501,'oshawott']],['VI','Kalos',[650,'chespin'],[653,'fennekin'],[656,'froakie']],['VII','Alola',[722,'rowlet'],[725,'litten'],[728,'popplio']],['VIII','Galar',[810,'grookey'],[813,'scorbunny'],[816,'sobble']],['IX','Paldea',[906,'sprigatito'],[909,'fuecoco'],[912,'quaxly']]];
+$('startList').innerHTML=STARTERS.map(([g,r,...p])=>`<div><b>Gen ${g}</b> <span class="hint">${r}</span><div class="row3">${p.map(([id,n])=>`<button data-q="${n}"><img loading="lazy" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png">${n}</button>`).join('')}</div></div>`).join('');
+$('startList').querySelectorAll('button').forEach(b=>b.onclick=()=>{show('dex');loadDex(b.dataset.q)});
+getJSON(`${PAPI}/pokemon-species?limit=1`).then(d=>{if(d.count)$('pkCount').textContent=d.count}).catch(()=>{});
+getJSON(`${PAPI}/generation?limit=1`).then(d=>{if(d.count)$('genCount').textContent=d.count}).catch(()=>{});
+
 /* ---------- mijn kaarten + prijsalerts ---------- */
 const KEY='pkv-collectie', STALE=6*3600e3;
 let COL=[];try{COL=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const saveCol=()=>{try{localStorage.setItem(KEY,JSON.stringify(COL))}catch(e){}};
 const fac=k=>(CONDS.find(x=>x[0]===k)||CONDS[1])[3];
-function priceOf(c){const b=c.cm.avg30??c.cm.avg??c.cm.trend??c.cm.avg7;if(b!=null)return {p:b,cur:'EUR'};
-  const t=c.tp.map(x=>x.market??x.mid).filter(v=>v!=null);return t.length?{p:Math.min(...t),cur:'USD'}:{p:null,cur:'EUR'}}
-const money=(v,cur)=>cur==='USD'?usd(v):eur(v);
-const valOf=it=>it.p==null?null:it.p*fac(it.cond);
+function priceOf(c){const b=c.cm.avg30??c.cm.avg??c.cm.trend??c.cm.avg7;return {p:b??null,cur:'EUR'}}
+const money=v=>eur(v);
+const valOf=it=>it.p==null||it.cur!=='EUR'?null:it.p*fac(it.cond);
 function addItem(c,cond,type){
   const {p,cur}=priceOf(c);
   COL.push({uid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type,id:c.id,src:c.src,name:c.name,num:c.num,total:c.total,set:c.set,thumb:c.thumb,cond,p,cur,prev:null,checked:Date.now(),alert:null,hit:false});
@@ -507,9 +632,9 @@ async function notifyHits(list){
 let BUSY=false;
 async function refreshAll(force){
   if(BUSY||!COL.length)return;
-  const todo=COL.filter(it=>force||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
+  const todo=COL.filter(it=>force||it.cur!=='EUR'||Date.now()-(it.checked||0)>STALE);if(!todo.length)return;
   BUSY=true;const b=$('refreshBtn');b.disabled=true;b.innerHTML='<span class="load"></span>Verversen…';
-  for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p;it.cur=cur}it.checked=Date.now()}catch(e){}}
+  for(const it of todo){try{const c=await fetchById(it);const {p,cur}=priceOf(c);if(it.cur!==cur){it.p=null;it.prev=null}if(p!=null){if(it.p!=null&&p!==it.p)it.prev=it.p;it.p=p}it.cur=curit.checked=Date.now()}catch(e){}}
   BUSY=false;b.disabled=false;b.textContent='Prijzen verversen';
   evalAlerts(true);drawCol();
 }
@@ -523,7 +648,7 @@ function rowHTML(it){
       <div><span class="v">${v!=null?money(v,it.cur):'Geen prijs'}</span> ${tr}</div>
       ${it.hit?`<div class="sub" style="color:inherit"><b>${own?'🔔 Boven je verkoopprijs!':'🔔 Onder je inkoopprijs!'}</b></div>`:''}</div>
     <div class="c1"><label>${own?'Staat':'Gewenste staat'}</label><select data-act="cond">${CONDS.map(c=>`<option value="${c[0]}"${c[0]===it.cond?' selected':''}>${c[1]}</option>`).join('')}</select></div>
-    <div class="c2"><label>${own?'Verkoopalert boven':'Inkoopalert onder'} (${it.cur==='USD'?'$':'€'})</label><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="geen alert" value="${it.alert??''}" data-act="alert"></div>
+    <div class="c2"><label>${own?'Verkoopalert boven':'Inkoopalert onder'} (€)</label><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="geen alert" value="${it.alert??''}" data-act="alert"></div>
     <div class="acts"><button data-act="open" aria-label="Details" title="Details">ℹ</button><button class="del" data-act="del" aria-label="Verwijderen" title="Verwijderen">✕</button></div>
   </div>`;
 }
@@ -531,8 +656,7 @@ function drawCol(){
   const own=COL.filter(i=>i.type==='own'), wish=COL.filter(i=>i.type==='wish');
   $('ownList').innerHTML=own.map(rowHTML).join('')||'<p class="hint">Nog geen kaarten. Tik op <b>＋ Kaart toevoegen</b>, zoek de kaart en kies de staat.</p>';
   $('wishList').innerHTML=wish.map(rowHTML).join('')||'<p class="hint">Nog niets op je verlanglijst. Tik op <b>＋ Kaart toevoegen</b>, zoek de kaart en kies de gewenste staat.</p>';
-  const te=own.filter(i=>i.cur==='EUR').reduce((s,i)=>s+(valOf(i)||0),0), tu=own.filter(i=>i.cur==='USD').reduce((s,i)=>s+(valOf(i)||0),0);
-  $('ownTotal').textContent=eur(te)+(tu?' + '+usd(tu):'');
+  $('ownTotal').textContent=eur(own.reduce((s,i)=>s+(valOf(i)||0),0));
   const last=Math.max(0,...COL.map(i=>i.checked||0));
   $('ownInfo').textContent=`${own.length} kaart${own.length===1?'':'en'} · ${wish.length} op verlanglijst`+(last?` · prijzen gecontroleerd ${new Date(last).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'');
   const hits=COL.filter(i=>i.hit);
