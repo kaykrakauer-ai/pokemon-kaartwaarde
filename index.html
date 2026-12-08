@@ -494,6 +494,16 @@ async function searchDex(name,num,lang='en'){
   return full.filter(Boolean);
 }
 async function dexCard(id,lang='en'){
+  const c=await dexCard0(id,lang);
+  if(lang==='en'&&[c.cm.avg30,c.cm.avg,c.cm.trend,c.cm.avg7,c.cm.avg1].every(v=>v==null)){try{
+    const q=`name:"${String(c.name).replace(/"/g,'')}" number:${String(c.num).replace(/^0+(?=\d)/,'')}`;
+    const d=await getJSON(`${TCG}?q=${encodeURIComponent(q)}&pageSize=20`);
+    const l=(d.data||[]).filter(x=>x.cardmarket?.prices);
+    const m=l.find(x=>String(x.set?.name).toLowerCase()===String(c.set).toLowerCase())||(l.length===1?l[0]:null);
+    if(m){const t=fromTCG(m);c.cm=t.cm;c.cmSrc='pokemontcg.io'}}catch(e){}}
+  return c;
+}
+async function dexCard0(id,lang='en'){
   const c=await getJSON(`${API(lang)}/cards/${encodeURIComponent(id)}`);
   {const cm=c.pricing?.cardmarket||{};
     return {src:'TCGdex',lang,hk:(lang!=='en'?lang+':':'')+c.id,id:c.id,name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
@@ -558,7 +568,7 @@ function renderCard(c,cond,back){
     <a class="btn" style="background:#eda566;color:#1d1716" href="${esc(appLink(mp,'nl.marktplaats.android'))}"${tgt}>Marktplaats: te koop</a>
     <a class="btn" style="background:#007782" href="${esc(appLink(vi,'fr.vinted'))}"${tgt}>Vinted: te koop</a>
     <a class="btn ghost" href="${esc(cmk)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
-  <p class="hint">Bron: ${esc(c.src)}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
+  <p class="hint">Bron: ${esc(c.src)}${c.cmSrc?' (prijzen via '+esc(c.cmSrc)+')':''}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
   </div>`;
   recordPrice(c);
   const drawIt=()=>drawChart(c.hk||c.id,f);drawIt();
