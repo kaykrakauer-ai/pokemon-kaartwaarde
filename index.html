@@ -91,6 +91,12 @@ td.num,th.num{text-align:right;white-space:nowrap}
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:20px">
+    <h3 style="font-size:20px">Populaire Pokémon met veel kaarten</h3>
+    <p class="hint" style="margin:0 0 12px">Van deze Pokémon zijn door de jaren heen de meeste kaarten gemaakt. Het getal is het aantal (Engelse) kaarten met die naam erin, inclusief ex-, V- en andere varianten. Tik op een naam om alle versies en prijzen te zien.</p>
+    <div class="pop" id="popList"></div>
+  </div>
+<style>.pop{display:flex;flex-wrap:wrap;gap:8px}.pop button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:15px}.pop img{width:34px;height:34px}.pop b{font-size:12px;color:var(--mut);font-weight:500}</style>
   <div class="grid">
     <div class="card"><h3>Conditie van kaarten</h3>
       <table><thead><tr><th>Graad</th><th>Betekenis</th><th class="num">≈ waarde</th></tr></thead><tbody id="condTable"></tbody></table>
@@ -235,6 +241,10 @@ document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{show(b.datase
 const h=location.hash.slice(1);if(['menu','kaart','dex'].includes(h))show(h);
 
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+const POP=[['Pikachu',25],['Charizard',6],['Eevee',133],['Mewtwo',150],['Mew',151],['Gengar',94],['Snorlax',143],['Lucario',448],['Umbreon',197],['Gyarados',130],['Dragonite',149],['Rayquaza',384],['Blastoise',9],['Venusaur',3],['Greninja',658],['Lugia',249],['Jigglypuff',39],['Psyduck',54],['Magikarp',129],['Meowth',52],['Machamp',68],['Squirtle',7],['Bulbasaur',1],['Charmander',4],['Garchomp',445],['Sylveon',700],['Arceus',493],['Gardevoir',282]];
+$('popList').innerHTML=POP.map(([n,id])=>`<button data-n="${n}"><img loading="lazy" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png">${n} <b id="pc-${n}"></b></button>`).join('');
+$('popList').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('cName').value=b.dataset.n;$('cNum').value='';show('kaart');runCard()});
+(async()=>{for(const [n] of POP){try{const l=await getJSON(`${DEX}/cards?name=${encodeURIComponent(n)}`);const el=$('pc-'+n);const re=new RegExp('(^|[^a-z])'+n+'([^a-z]|$)','i');if(el&&Array.isArray(l))el.textContent=l.filter(c=>re.test(c.name)).length}catch(e){}}})();
 
 /* ---------- kaartwaarde ---------- */
 let RECENT=[];try{RECENT=JSON.parse(localStorage.getItem('pkv-recent')||'[]')}catch(e){}
