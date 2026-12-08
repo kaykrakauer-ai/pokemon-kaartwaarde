@@ -6,7 +6,5 @@ jobs:
     steps:
       - run: |
           set +e
-          echo "== tcgdex name=M gardevoir ex"; curl -s "https://api.tcgdex.net/v2/en/cards?name=M%20gardevoir%20ex&localId=79" | head -c 600; echo
-          echo "== tcgdex name=gardevoir localId=79"; curl -s "https://api.tcgdex.net/v2/en/cards?name=gardevoir&localId=79" | head -c 1500; echo
-          echo "== tcgdex xy11-79"; curl -s "https://api.tcgdex.net/v2/en/cards/xy11-79" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('name'),d.get('localId'),d.get('set',{}).get('name'));print(json.dumps(d.get('pricing'))[:800])"
-          echo "== pokemontcg"; curl -s -m 20 -o /tmp/p.json -w "%{http_code}\n" 'https://api.pokemontcg.io/v2/cards?q=name:"*Gardevoir*"%20number:79&pageSize=5'; head -c 800 /tmp/p.json; echo
+          echo "== fx1"; curl -s -i -m 15 "https://api.frankfurter.dev/v1/latest?from=USD&to=EUR" | grep -i "^HTTP\|access-control\|{"
+          echo "== fx2"; curl -s -i -m 15 "https://api.frankfurter.app/latest?from=USD&to=EUR" | grep -i "^HTTP\|access-control\|{"
