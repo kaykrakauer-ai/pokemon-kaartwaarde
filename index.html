@@ -427,7 +427,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{show(b.dataset.goto);if(b.dataset.rnd)randomDex()});
 const h=location.hash.slice(1);if(['menu','kaart','dex','wijs','mijn'].includes(h))show(h);
 
-async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function getJSON(u){const r=await fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(12000)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
 const POP=[['Pikachu',25],['Charizard',6],['Eevee',133],['Mewtwo',150],['Mew',151],['Gengar',94],['Snorlax',143],['Lucario',448],['Umbreon',197],['Gyarados',130],['Dragonite',149],['Rayquaza',384],['Blastoise',9],['Venusaur',3],['Greninja',658],['Lugia',249],['Jigglypuff',39],['Psyduck',54],['Magikarp',129],['Meowth',52],['Machamp',68],['Squirtle',7],['Bulbasaur',1],['Charmander',4],['Garchomp',445],['Sylveon',700],['Arceus',493],['Gardevoir',282]];
 $('popList').innerHTML=POP.map(([n,id])=>`<button data-n="${n}"><img loading="lazy" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png">${n} <b id="pc-${n}"></b></button>`).join('');
 $('popList').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('cName').value=b.dataset.n;$('cNum').value='';show('kaart');runCard()});
@@ -500,6 +500,11 @@ async function searchDex(name,num,lang='en',want){
   const full=await Promise.all(list.map(c=>dexCard(c.id,lang).catch(()=>null)));
   return full.filter(Boolean);
 }
+let FX=null;
+async function usdRate(){if(FX)return FX;
+  try{const o=JSON.parse(localStorage.getItem('pkv-fx')||'null');if(o&&Date.now()-o.t<864e5)return FX=o.r}catch(e){}
+  try{const d=await getJSON('https://api.frankfurter.dev/v1/latest?from=USD&to=EUR');if(d.rates?.EUR){FX=d.rates.EUR;try{localStorage.setItem('pkv-fx',JSON.stringify({t:Date.now(),r:FX}))}catch(e){}return FX}}catch(e){}
+  return FX=0.92}
 async function dexCard(id,lang='en'){
   const c=await dexCard0(id,lang);
   if(lang==='en'&&[c.cm.avg30,c.cm.avg,c.cm.trend,c.cm.avg7,c.cm.avg1].every(v=>v==null)){try{
@@ -508,12 +513,15 @@ async function dexCard(id,lang='en'){
     const l=(d.data||[]).filter(x=>x.cardmarket?.prices);
     const m=l.find(x=>String(x.set?.name).toLowerCase()===String(c.set).toLowerCase())||(l.length===1?l[0]:null);
     if(m){const t=fromTCG(m);c.cm=t.cm;c.cmSrc='pokemontcg.io'}}catch(e){}}
+  if([c.cm.avg30,c.cm.avg,c.cm.trend,c.cm.avg7,c.cm.avg1].every(v=>v==null)&&c.usd!=null){
+    const r=await usdRate(),v=Math.round(c.usd*r*100)/100;c.cm={avg:v,trend:v,url:'',upd:''};c.cmSrc='us'}
   return c;
 }
 async function dexCard0(id,lang='en'){
   const c=await getJSON(`${API(lang)}/cards/${encodeURIComponent(id)}`);
   {const cm=c.pricing?.cardmarket||{};
-    return {src:'TCGdex',lang,hk:(lang!=='en'?lang+':':'')+c.id,id:c.id,name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
+    const usm=Object.values(c.pricing?.tcgplayer||{}).filter(v=>v&&typeof v==='object').map(v=>v.marketPrice??v.midPrice).filter(v=>v!=null);
+    return {usd:usm.length?Math.min(...usm):null,src:'TCGdex',lang,hk:(lang!=='en'?lang+':':'')+c.id,id:c.id,name:c.name,num:c.localId,total:c.set?.cardCount?.official,set:c.set?.name,series:'',date:'',img:c.image?c.image+'/high.webp':'',thumb:c.image?c.image+'/low.webp':'',rarity:c.rarity,artist:c.illustrator,hp:c.hp,types:c.types||[],stage:c.stage||'',super:c.category,evolvesFrom:c.evolveFrom,attacks:(c.attacks||[]).map(a=>({n:a.name,cost:(a.cost||[]).join(' '),dmg:a.damage,t:a.effect})),abilities:(c.abilities||[]).map(a=>({n:a.name,t:a.effect,k:a.type})),rules:[],weak:(c.weaknesses||[]).map(w=>w.type+' '+w.value).join(', '),res:(c.resistances||[]).map(w=>w.type+' '+w.value).join(', '),retreat:c.retreat||0,flavor:c.description,
       cm:{avg:cm.avg,low:cm.low,trend:cm.trend,avg1:cm.avg1,avg7:cm.avg7,avg30:cm.avg30,rh:cm['trend-holo'],url:'',upd:cm.updated}}}
 }
 function renderPick(cards,cond){
@@ -534,7 +542,7 @@ function renderCard(c,cond,back){
   <div>
     <div class="val"><small>Geschatte waarde · ${esc(C[1])}</small>
       <div class="big">${base!=null?eur(base*f):'Geen prijs'}</div>
-      <small>${base!=null?`Cardmarket-gemiddelde ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):(c.lang&&c.lang!=='en'?'Voor deze '+LN[c.lang]+'e kaart is geen Cardmarket-prijs bekend. Gebruik de knoppen hieronder om te vergelijken.':'Voor deze kaart is geen Cardmarket-prijs bekend.')}</small>
+      <small>${base!=null?`${c.cmSrc==='us'?'Geen Cardmarket-prijs bekend. Indicatie: Amerikaanse marktprijs omgerekend naar euro\'s':'Cardmarket-gemiddelde'} ${eur(base)} × ${Math.round(f*100)}% voor conditie`+(lo!=null&&hi!=null?` · bandbreedte ${eur(lo)} – ${eur(hi)}`:''):(c.lang&&c.lang!=='en'?'Voor deze '+LN[c.lang]+'e kaart is geen Cardmarket-prijs bekend. Gebruik de knoppen hieronder om te vergelijken.':'Voor deze kaart is geen Cardmarket-prijs bekend.')}</small>
     </div>
     ${c.id?`<div class="addbar"><button class="btn alt${ADDMODE==='own'?' on':''}" id="addOwn">＋ Mijn verzameling (${esc(C[1])})</button><button class="btn ${ADDMODE==='wish'?'alt on':'ghost'}" id="addWish">＋ Verlanglijst (inkoop)</button></div>`:''}
     <h2 style="font-size:clamp(26px,3vw,36px)">${esc(c.name)}</h2>
@@ -557,7 +565,7 @@ function renderCard(c,cond,back){
     ${c.rules.map(r=>`<p class="hint">${esc(r)}</p>`).join('')}
     ${c.flavor?`<p><i>${esc(c.flavor)}</i></p>`:''}
   </div></div>
-  <h3 style="margin-top:24px">Cardmarket-prijzen (Near Mint-basis)</h3>
+  <h3 style="margin-top:24px">${c.cmSrc==='us'?'Prijsindicatie: Amerikaanse markt, omgerekend':'Cardmarket-prijzen'} (Near Mint-basis)</h3>
   <div><table><thead><tr><th>Cardmarket (EUR)</th><th class="num">Prijs</th><th class="num">${esc(C[0])}</th></tr></thead><tbody>
       ${[['Gem. verkoopprijs',c.cm.avg],['Laagste prijs',c.cm.low],['Trend',c.cm.trend],['Gem. 1 dag',c.cm.avg1],['Gem. 7 dagen',c.cm.avg7],['Gem. 30 dagen',c.cm.avg30],['Reverse holo trend',c.cm.rh]].filter(r=>r[1]!=null).map(r=>`<tr><td>${r[0]}</td><td class="num">${eur(r[1])}</td><td class="num">${eur(r[1]*f)}</td></tr>`).join('')||'<tr><td colspan="3">Geen Cardmarket-prijzen</td></tr>'}
     </tbody></table>${safeUrl(c.cm.url)?`<p class="hint"><a href="${esc(c.cm.url)}" target="_blank" rel="noopener">Bekijk op Cardmarket</a></p>`:''}
