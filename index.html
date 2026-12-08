@@ -206,6 +206,10 @@ const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
 const eur=v=>v==null||isNaN(v)?'–':'€ '+Number(v).toFixed(2).replace('.',',');
 const usd=v=>v==null||isNaN(v)?'–':'$ '+Number(v).toFixed(2);
 const $=id=>document.getElementById(id);
+const ANDROID=/Android/i.test(navigator.userAgent);
+const tgt=ANDROID?'':' target="_blank" rel="noopener"';
+/* Op Android: open de geïnstalleerde app (Marktplaats/Vinted), anders de website */
+const appLink=(url,pkg)=>{if(!ANDROID)return url;const u=new URL(url);return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${encodeURIComponent(url)};end`};
 
 const CONDS=[
   ['MT','Mint','Perfect, zo uit het pakje',1.10],
@@ -339,10 +343,14 @@ function renderCard(c,cond,back){
   </div>
   <h3 style="margin-top:24px">Vergelijk op Marktplaats en Vinted</h3>
   <p class="hint" style="margin-top:0">Deze platforms geven geen prijsdata vrij; de knoppen openen direct de zoekresultaten voor deze kaart.</p>
-  <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}`;return `
-    <a class="btn" style="background:#eda566;color:#1d1716" href="https://www.marktplaats.nl/q/${encodeURIComponent(q.toLowerCase()).replace(/%20/g,'+')}/" target="_blank" rel="noopener">Marktplaats: te koop</a>
-    <a class="btn" style="background:#007782" href="https://www.vinted.nl/catalog?search_text=${encodeURIComponent(q)}" target="_blank" rel="noopener">Vinted: te koop</a>
-    <a class="btn ghost" href="https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
+  <div class="mkt">${(()=>{const q=`pokemon ${c.name} ${c.num}`;
+    const mp=`https://www.marktplaats.nl/q/${encodeURIComponent(q.toLowerCase()).replace(/%20/g,'+')}/`;
+    const vi=`https://www.vinted.nl/catalog?search_text=${encodeURIComponent(q)}`;
+    const cmk=`https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(c.name)}`;
+    return `
+    <a class="btn" style="background:#eda566;color:#1d1716" href="${esc(appLink(mp,'nl.marktplaats.android'))}"${tgt}>Marktplaats: te koop</a>
+    <a class="btn" style="background:#007782" href="${esc(appLink(vi,'fr.vinted'))}"${tgt}>Vinted: te koop</a>
+    <a class="btn ghost" href="${esc(cmk)}" target="_blank" rel="noopener">Cardmarket zoeken</a>`})()}</div>
   <p class="hint">Bron: ${esc(c.src)}${date?' · prijzen bijgewerkt '+esc(date):''}. De conditiecorrectie is een vuistregel; echte verkopen kunnen afwijken, zeker bij 1st Edition, gegradede of beschadigde zeldzame kaarten.</p>
   </div>`;
   const bb=$('backBtn');if(bb)bb.onclick=()=>renderPick(LAST,cond);
